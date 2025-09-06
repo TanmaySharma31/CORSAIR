@@ -19,7 +19,10 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import ReportIncident from '@/components/report-incident';
+import FloatingReportButton from '@/components/floating-report-button';
+import CommunityFeed from '@/components/community-feed';
+import LiveMap from '@/components/live-map';
+import MyReports from '@/components/my-reports';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -35,6 +38,7 @@ function Dashboard() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeView, setActiveView] = useState<string>('dashboard');
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -69,15 +73,19 @@ function Dashboard() {
   
   const CitizenDashboard = () => (
     <div className="p-8">
-        <Card>
-            <CardHeader>
-                <CardTitle>Citizen Portal</CardTitle>
-                <CardDescription>Report observations and help keep your community safe.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <ReportIncident />
-            </CardContent>
-        </Card>
+        <CommunityFeed />
+    </div>
+  );
+
+  const LiveMapView = () => (
+    <div className="p-8">
+        <LiveMap />
+    </div>
+  );
+
+  const MyReportsView = () => (
+    <div className="p-8">
+        <MyReports />
     </div>
   );
 
@@ -151,6 +159,15 @@ function Dashboard() {
   const renderRoleSpecificContent = () => {
     if (loading) return <p className="p-8">Loading dashboard...</p>;
     
+    // Handle view switching
+    if (activeView === 'map') {
+      return <LiveMapView />;
+    }
+    
+    if (activeView === 'reports') {
+      return <MyReportsView />;
+    }
+    
     switch (userData?.role) {
       case 'citizen':
         return <CitizenDashboard />;
@@ -172,12 +189,14 @@ function Dashboard() {
       {
         href: '#',
         icon: LayoutDashboard,
-        label: 'Dashboard'
+        label: 'Dashboard',
+        view: 'dashboard'
       },
       {
         href: '#',
         icon: Map,
-        label: 'Live Map'
+        label: 'Live Map',
+        view: 'map'
       }
     ];
     
@@ -189,7 +208,8 @@ function Dashboard() {
         {
           href: '#',
           icon: Megaphone,
-          label: 'My Reports'
+          label: 'My Reports',
+          view: 'reports'
         }
       ]
     }
@@ -200,7 +220,8 @@ function Dashboard() {
         {
           href: '#',
           icon: ShieldAlertIcon,
-          label: 'All Reports'
+          label: 'All Reports',
+          view: 'reports'
         }
       ]
     }
@@ -210,7 +231,8 @@ function Dashboard() {
         {
           href: '#',
           icon: BarChart2,
-          label: 'Analytics'
+          label: 'Analytics',
+          view: 'analytics'
         }
       ]
     }
@@ -239,8 +261,12 @@ function Dashboard() {
           <SidebarMenu>
             {getMenuItems().map((item) => (
               <SidebarMenuItem key={item.label}>
-                <SidebarMenuButton href={item.href}
-                  isActive={item.label === 'Dashboard'}>
+                <SidebarMenuButton 
+                  onClick={() => setActiveView(item.view || 'dashboard')}
+                  isActive={
+                    (item.view === 'dashboard' && activeView === 'dashboard') ||
+                    (item.view === activeView)
+                  }>
                   <item.icon/>
                   {item.label}
                 </SidebarMenuButton>
@@ -270,6 +296,9 @@ function Dashboard() {
         </header>
         {renderRoleSpecificContent()}
         <AuthStatusCheck />
+        
+        {/* Floating Report Button - only show for citizens */}
+        {userData?.role === 'citizen' && <FloatingReportButton />}
       </SidebarInset>
     </SidebarProvider>
   );

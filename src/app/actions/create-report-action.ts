@@ -49,45 +49,79 @@ async function getFirebaseAdmin() {
 export async function createReport(input: CreateReportInput) {
     const { userId, eventType, description, location, photoDataUri } = input;
     
+    console.log('Server action called with input:', {
+        userId,
+        eventType,
+        description,
+        location,
+        photoDataUriLength: photoDataUri?.length || 0
+    });
+    
     try {
+        // Validate that photoDataUri is provided
+        if (!photoDataUri || photoDataUri.trim() === '') {
+            return { success: false, error: 'Photo is required but not provided.' };
+        }
+
         // Initialize Firebase Admin
+        console.log('Initializing Firebase Admin...');
         const { db, storage } = await getFirebaseAdmin();
 
-        // 1. Upload image to Firebase Storage
+        // Upload image to Firebase Storage
+        console.log('Starting photo upload to Firebase Storage...');
         const bucket = storage.bucket();
 
         const matches = photoDataUri.match(/^data:(.+);base64,(.+)$/);
         if (!matches || matches.length !== 3) {
+            console.error('Invalid photo data URI format');
             return { success: false, error: 'Invalid photo data URI format.' };
         }
+        
         const mimeType = matches[1];
         const base64Data = matches[2];
         const buffer = Buffer.from(base64Data, 'base64');
-        const fileName = `reports/${uuidv4()}.jpg`;
+        
+        // Generate unique filename with timestamp
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const fileName = `reports/${timestamp}-${uuidv4()}.jpg`;
+        
+        console.log('Uploading file:', fileName, 'Size:', buffer.length, 'bytes');
+        
         const file = bucket.file(fileName);
 
         await file.save(buffer, {
-            metadata: { contentType: mimeType },
+            metadata: { 
+                contentType: mimeType,
+                cacheControl: 'public, max-age=31536000',
+            },
         });
 
+        console.log('File uploaded successfully, making public...');
         await file.makePublic();
         const photoUrl = file.publicUrl();
+        
+        console.log('Photo URL generated:', photoUrl);
 
         // Import FieldValue for timestamp
         const { FieldValue } = await import('firebase-admin/firestore');
 
-        // 2. Save report to Firestore
-        await db.collection('reports').add({
+        // Save report to Firestore
+        console.log('Saving report to Firestore...');
+        const reportData = {
             userId,
             eventType,
             description,
             location,
             photoUrl,
+            fileName, // Store filename for reference
             createdAt: FieldValue.serverTimestamp(),
             status: 'new',
-        });
+        };
+        
+        const docRef = await db.collection('reports').add(reportData);
+        console.log('Report saved with ID:', docRef.id);
 
-        return { success: true, photoUrl };
+        return { success: true, photoUrl, reportId: docRef.id };
 
     } catch (error: any) {
         console.error('Error in createReport server action:', error);

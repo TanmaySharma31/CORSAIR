@@ -44,7 +44,7 @@ const formSchema = z.object({
     description: z.string().min(10, {
         message: 'Description must be at least 10 characters.',
     }),
-    photo: z.instanceof(File).refine((file) => file.size > 0, 'Photo is required.'),
+    photo: z.instanceof(File).refine((file) => file && file.size > 0, 'Photo is required.'),
     location: z.object({
         lat: z.number(),
         lng: z.number(),
@@ -53,15 +53,25 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-export default function ReportIncident() {
+interface ReportIncidentProps {
+    isOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+}
+
+export default function ReportIncident({ isOpen: externalOpen, onOpenChange: externalOnOpenChange }: ReportIncidentProps = {}) {
+    const [internalOpen, setInternalOpen] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [open, setOpen] = useState(false);
     const { toast } = useToast();
+
+    // Use external state if provided, otherwise use internal state
+    const open = externalOpen !== undefined ? externalOpen : internalOpen;
+    const setOpen = externalOnOpenChange || setInternalOpen;
 
     const form = useForm<FormData>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             description: '',
+            eventType: '',
             location: { lat: 0, lng: 0 },
         },
     });
@@ -105,10 +115,12 @@ export default function ReportIncident() {
     }
 
     const onSubmit = async (values: FormData) => {
+        console.log('Report submission started with values:', values);
         setLoading(true);
         const user = auth.currentUser;
 
         if (!user) {
+            console.log('User not authenticated');
             toast({
                 variant: 'destructive',
                 title: 'Not Authenticated',
@@ -119,8 +131,10 @@ export default function ReportIncident() {
         }
 
         try {
+            console.log('Converting photo to data URI...');
             const photoDataUri = await fileToDataUri(values.photo);
             
+            console.log('Calling createReport action...');
             const result = await createReport({
                 userId: user.uid,
                 eventType: values.eventType,
@@ -129,6 +143,7 @@ export default function ReportIncident() {
                 photoDataUri: photoDataUri,
             });
 
+            console.log('Report submission result:', result);
 
             if (result.success) {
                 toast({
@@ -154,12 +169,14 @@ export default function ReportIncident() {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                <Button className="w-full" size="lg">
-                    <Megaphone className="mr-2" />
-                    Report an Incident
-                </Button>
-            </DialogTrigger>
+            {externalOpen === undefined && (
+                <DialogTrigger asChild>
+                    <Button className="w-full bg-red-600 hover:bg-red-700 text-white" size="lg">
+                        <Megaphone className="mr-2" />
+                        Report an Incident
+                    </Button>
+                </DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Report an Incident</DialogTitle>
@@ -249,7 +266,7 @@ export default function ReportIncident() {
                                     Cancel
                                 </Button>
                             </DialogClose>
-                            <Button type="submit" disabled={loading}>
+                            <Button type="submit" disabled={loading} className="bg-green-600 hover:bg-green-700">
                                 {loading && <Loader2 className="mr-2 animate-spin" />}
                                 Submit Report
                             </Button>
