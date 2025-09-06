@@ -45,9 +45,7 @@ export async function createReportAction(input: CreateReportInput): Promise<{ su
 
     } catch (error: any) {
       console.error("Error creating report:", error);
-      // Return a structured error response
+      // Return a structured error response with the actual error message
       return { success: false, error: error.message || "Failed to create report." };
     }
 }
-
-    
