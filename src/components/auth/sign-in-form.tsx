@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -27,7 +28,11 @@ const formSchema = z.object({
   }),
 });
 
-export function SignInForm() {
+interface SignInFormProps {
+    onLoginSuccess: (role: string) => void;
+}
+
+export function SignInForm({ onLoginSuccess }: SignInFormProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -37,9 +42,20 @@ export function SignInForm() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    // This is a mock-up. In a real app, you'd handle authentication here.
+    // This is a mock-up. In a real app, you'd handle authentication here
+    // and fetch the user's role from your database.
     console.log('Sign in values:', values);
-    alert('Signed in successfully (mock)!');
+    
+    // For demonstration, we'll assign a role based on the email.
+    let role = 'citizen'; // default role
+    if (values.email.includes('official')) {
+        role = 'official';
+    } else if (values.email.includes('analyst')) {
+        role = 'analyst';
+    }
+
+    alert(`Signed in successfully as ${role} (mock)!`);
+    onLoginSuccess(role);
   }
 
   return (

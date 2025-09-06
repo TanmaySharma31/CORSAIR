@@ -6,7 +6,13 @@ import { SignUpForm } from './sign-up-form';
 import { SignInForm } from './sign-in-form';
 import { Button } from '@/components/ui/button';
 
-export function AuthForm() {
+interface AuthFormProps {
+  onLoginSuccess: (role: string) => void;
+  onSignUpSuccess: (role: string) => void;
+}
+
+
+export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
   const [isSignUp, setIsSignUp] = useState(false);
 
   return (
@@ -16,10 +22,10 @@ export function AuthForm() {
       }`}
     >
       <div className="form-container-base sign-up-container">
-        <SignUpForm />
+        <SignUpForm onSignUpSuccess={onSignUpSuccess} />
       </div>
       <div className="form-container-base sign-in-container">
-        <SignInForm />
+        <SignInForm onLoginSuccess={onLoginSuccess} />
       </div>
       <div className="overlay-container hidden md:block">
         <div className="overlay">
@@ -51,7 +57,7 @@ export function AuthForm() {
           </div>
         </div>
       </div>
-       <div className="mt-4 text-center md:hidden">
+       <div className="mt-4 text-center md:hidden p-4">
           {isSignUp ? (
             <p className="text-sm text-muted-foreground">
               Already have an account?{' '}

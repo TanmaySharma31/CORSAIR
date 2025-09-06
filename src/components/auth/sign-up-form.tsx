@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,18 +20,26 @@ import {
 import { Input } from '@/components/ui/input';
 import { GoogleIcon } from '../icons/google-icon';
 import { LinkedinIcon } from '../icons/linkedin-icon';
-import { cn } from '@/lib/utils';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
+  role: z.enum(['citizen', 'official', 'analyst'], {
+    required_error: 'You need to select a role.',
+  }),
 });
 
-export function SignUpForm() {
+interface SignUpFormProps {
+    onSignUpSuccess: (role: string) => void;
+}
+
+export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: '', email: '', password: '' },
+    defaultValues: { name: '', email: '', password: '', role: 'citizen' },
     mode: 'onTouched',
   });
 
@@ -90,7 +99,8 @@ export function SignUpForm() {
   function onSubmit(values: z.infer<typeof formSchema>) {
     // This is a mock-up. In a real app, you'd handle registration here.
     console.log('Sign up values:', values);
-    alert('Signed up successfully (mock)!');
+    alert(`Signed up successfully as a ${values.role} (mock)!`);
+    onSignUpSuccess(values.role);
   }
 
   return (
@@ -101,7 +111,7 @@ export function SignUpForm() {
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex flex-col justify-center h-full"
           >
-            <div className="space-y-6 text-center">
+            <div className="space-y-4 text-center">
               <h1 className="text-3xl font-bold font-headline text-foreground">Create Account</h1>
               <div className="flex justify-center space-x-4">
                 <Button variant="outline" size="icon" aria-label="Sign up with Google">
@@ -155,6 +165,42 @@ export function SignUpForm() {
                       <FormLabel className="sr-only">Password</FormLabel>
                       <FormControl>
                         <Input type="password" placeholder="Password" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="role"
+                  render={({ field }) => (
+                    <FormItem className="space-y-3">
+                      <FormLabel>Select your role</FormLabel>
+                      <FormControl>
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className="flex justify-around"
+                        >
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="citizen" id="citizen" />
+                            </FormControl>
+                            <Label htmlFor="citizen" className="font-normal">Citizen</Label>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="official" id="official" />
+                            </FormControl>
+                            <Label htmlFor="official" className="font-normal">Official</Label>
+                          </FormItem>
+                           <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="analyst" id="analyst" />
+                            </FormControl>
+                            <Label htmlFor="analyst" className="font-normal">Analyst</Label>
+                          </FormItem>
+                        </RadioGroup>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
