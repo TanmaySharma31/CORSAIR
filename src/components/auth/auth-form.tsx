@@ -17,7 +17,7 @@ export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
 
   return (
     <div
-      className={`bg-card rounded-2xl shadow-2xl relative overflow-hidden w-full max-w-sm md:max-w-4xl min-h-[600px] md:min-h-[520px] ${
+      className={`bg-card rounded-2xl shadow-2xl relative overflow-hidden w-full max-w-sm md:max-w-4xl min-h-[640px] md:min-h-[550px] ${
         isSignUp ? 'right-panel-active' : ''
       }`}
     >
@@ -32,7 +32,7 @@ export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
           <div className="overlay-panel overlay-left">
             <h1 className="text-3xl font-bold font-headline">Welcome Back!</h1>
             <p className="text-sm font-extralight leading-snug mt-5 mb-8">
-              To keep connected with us please login with your personal info
+              Sign in to access your dashboard and view real-time ocean hazard data.
             </p>
             <Button
               variant="outline"
@@ -43,9 +43,9 @@ export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
             </Button>
           </div>
           <div className="overlay-panel overlay-right">
-            <h1 className="text-3xl font-bold font-headline">Hello, Friend!</h1>
+            <h1 className="text-3xl font-bold font-headline">Join OceanGuard!</h1>
             <p className="text-sm font-extralight leading-snug mt-5 mb-8">
-              Enter your personal details and start your journey with us
+             Create an account to report incidents and help protect our coastlines.
             </p>
             <Button
               variant="outline"

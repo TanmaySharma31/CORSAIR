@@ -79,7 +79,6 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      // Store user role in Firestore
       await setDoc(doc(db, 'users', user.uid), {
         name: values.name,
         email: values.email,
@@ -222,5 +221,3 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
     </div>
   );
 }
-
-    

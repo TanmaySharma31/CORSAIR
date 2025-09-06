@@ -23,6 +23,7 @@ import { GoogleIcon } from '../icons/google-icon';
 import { LinkedinIcon } from '../icons/linkedin-icon';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   email: z.string().email({
@@ -54,7 +55,6 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      // Fetch user role from Firestore
       const userDocRef = doc(db, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
@@ -139,7 +139,7 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
                 Forgot your password?
               </Button>
               <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground" disabled={loading}>
-                {loading ? 'Signing In...' : 'Sign In'}
+                {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing In...</> : 'Sign In'}
               </Button>
             </div>
           </form>
