@@ -19,7 +19,11 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase for server-side operations if not already initialized
-const app = !getApps().length ? initializeApp(firebaseConfig, "server-action") : getApps().find(app => app.name === "server-action") || initializeApp(firebaseConfig, "server-action");
+// Use a unique name for the app instance to avoid conflicts
+const app = !getApps().some(app => app.name === 'server-action') 
+  ? initializeApp(firebaseConfig, "server-action") 
+  : getApp("server-action");
+
 const db = getFirestore(app);
 const storage = getStorage(app);
 
