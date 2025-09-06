@@ -12,7 +12,7 @@ import { z } from 'genkit';
 import { getStorage, ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
-import { getApps, initializeApp } from 'firebase/app';
+import { getApps, initializeApp, FirebaseApp } from 'firebase/app';
 
 // Initialize Firebase
 const firebaseConfig = {
@@ -24,12 +24,15 @@ const firebaseConfig = {
   messagingSenderId: '51956206240',
 };
 
+let app: FirebaseApp;
 if (!getApps().length) {
-  initializeApp(firebaseConfig);
+  app = initializeApp(firebaseConfig);
+} else {
+  app = getApps()[0];
 }
 
-const db = getFirestore();
-const storage = getStorage();
+const db = getFirestore(app);
+const storage = getStorage(app);
 
 
 const CreateReportInputSchema = z.object({

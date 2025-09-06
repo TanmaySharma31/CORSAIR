@@ -11,7 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { getApps, initializeApp } from "firebase/app";
+import { getApps, initializeApp, FirebaseApp } from "firebase/app";
 import { getAuth, fetchSignInMethodsForEmail } from "firebase/auth";
 
 const firebaseConfig = {
@@ -23,10 +23,13 @@ const firebaseConfig = {
   messagingSenderId: '51956206240',
 };
 
+let app: FirebaseApp;
 if (!getApps().length) {
-  initializeApp(firebaseConfig);
+  app = initializeApp(firebaseConfig);
+} else {
+  app = getApps()[0];
 }
-const auth = getAuth();
+const auth = getAuth(app);
 
 
 const CheckEmailAvailabilityInputSchema = z.object({
