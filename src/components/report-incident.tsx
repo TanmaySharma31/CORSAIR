@@ -140,7 +140,7 @@ export default function ReportIncident() {
             }
 
 
-        } catch (error: any) {
+        } catch (error: any) => {
             console.error('Report submission error:', error);
             toast({
                 variant: 'destructive',
@@ -260,5 +260,3 @@ export default function ReportIncident() {
         </Dialog>
     );
 }
-
-    
