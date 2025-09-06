@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Megaphone, Loader2, MapPin, Camera } from 'lucide-react';
+import { Megaphone, Loader2, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -36,18 +36,18 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
-import { createReport } from '@/ai/flows/create-report';
+import { createReportAction } from '@/app/actions/create-report-action';
 
 const formSchema = z.object({
     eventType: z.string({ required_error: 'Please select an event type.' }),
     description: z.string().min(10, {
         message: 'Description must be at least 10 characters.',
     }),
-    photo: z.any().refine((file) => file, 'Photo is required.'),
+    photo: z.instanceof(File).refine((file) => file.size > 0, 'Photo is required.'),
     location: z.object({
         lat: z.number(),
         lng: z.number(),
-    }).refine((loc) => loc.lat && loc.lng, {message: 'Location is required.'}),
+    }).refine((loc) => loc.lat !== 0 && loc.lng !== 0, {message: 'Location is required.'}),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -61,6 +61,7 @@ export default function ReportIncident() {
         resolver: zodResolver(formSchema),
         defaultValues: {
             description: '',
+            location: { lat: 0, lng: 0 },
         },
     });
 
@@ -119,7 +120,7 @@ export default function ReportIncident() {
         try {
             const photoDataUri = await fileToDataUri(values.photo);
 
-            await createReport({
+            const result = await createReportAction({
                 userId: user.uid,
                 eventType: values.eventType,
                 description: values.description,
@@ -127,20 +128,24 @@ export default function ReportIncident() {
                 photoDataUri: photoDataUri,
             });
 
-            toast({
-                title: 'Report Submitted',
-                description: 'Thank you for your contribution to community safety!',
-            });
+            if (result.success) {
+                toast({
+                    title: 'Report Submitted',
+                    description: 'Thank you for your contribution to community safety!',
+                });
+                form.reset();
+                setOpen(false);
+            } else {
+                 throw new Error(result.error || 'An unknown error occurred.');
+            }
 
-            form.reset();
-            setOpen(false);
 
-        } catch (error) {
+        } catch (error: any) {
             console.error('Report submission error:', error);
             toast({
                 variant: 'destructive',
                 title: 'Submission Failed',
-                description: 'An unexpected error occurred. Please try again.',
+                description: error.message || 'An unexpected error occurred. Please try again.',
             });
         } finally {
             setLoading(false);
@@ -207,14 +212,16 @@ export default function ReportIncident() {
                         <FormField
                             control={form.control}
                             name="photo"
-                            render={({ field }) => (
+                            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                            render={({ field: { onChange, value, ...rest }}) => (
                                 <FormItem>
                                     <FormLabel>Photo Evidence</FormLabel>
                                     <FormControl>
                                        <Input
                                             type="file"
                                             accept="image/*"
-                                            onChange={(e) => field.onChange(e.target.files ? e.target.files[0] : null)}
+                                            onChange={(e) => onChange(e.target.files ? e.target.files[0] : null)}
+                                            {...rest}
                                         />
                                     </FormControl>
                                     <FormMessage />
@@ -230,7 +237,9 @@ export default function ReportIncident() {
                                     Get Current Location
                                 </Button>
                              </div>
-                             <FormMessage>{form.formState.errors.location?.message}</FormMessage>
+                              {form.formState.errors.location && (
+                                <p className="text-sm font-medium text-destructive">{form.formState.errors.location.message}</p>
+                             )}
                         </FormItem>
 
 
@@ -251,3 +260,5 @@ export default function ReportIncident() {
         </Dialog>
     );
 }
+
+    
