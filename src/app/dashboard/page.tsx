@@ -84,7 +84,7 @@ function Dashboard() {
             <CardHeader>
                 <CardTitle>Analytics Dashboard</CardTitle>
                 <CardDescription>Analyze trends and visualize hazard data.</CardDescription>
-            </Header>
+            </CardHeader>
             <CardContent>
                  {/* Placeholder for charts */}
                 <p>Data visualizations and social media trends will appear here.</p>
@@ -253,5 +253,3 @@ export default function DashboardPage() {
         </Suspense>
     )
 }
-
-    
