@@ -21,7 +21,7 @@ export default function Home() {
        <div className="flex items-center mb-8">
         <Waves className="h-12 w-12 text-primary" />
         <h1 className="ml-4 text-4xl font-headline font-bold text-center text-primary">
-          OceanGuard
+          CORSAIR
         </h1>
       </div>
       <p className="text-center text-muted-foreground mb-8 max-w-md">

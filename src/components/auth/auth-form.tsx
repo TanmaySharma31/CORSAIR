@@ -43,7 +43,7 @@ export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
             </Button>
           </div>
           <div className="overlay-panel overlay-right">
-            <h1 className="text-3xl font-bold font-headline">Join OceanGuard!</h1>
+            <h1 className="text-3xl font-bold font-headline">Join CORSAIR!</h1>
             <p className="text-sm font-extralight leading-snug mt-5 mb-8">
              Create an account to report incidents and help protect our coastlines.
             </p>

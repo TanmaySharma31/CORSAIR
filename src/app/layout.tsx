@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'OceanGuard',
+  title: 'CORSAIR',
   description: 'A unified platform for reporting and monitoring ocean hazards in real-time.',
 };
 

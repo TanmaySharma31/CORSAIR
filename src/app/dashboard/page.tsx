@@ -148,7 +148,7 @@ function Dashboard() {
         <SidebarHeader>
           <div className="flex items-center gap-2 p-2">
             <ShieldAlert className="w-8 h-8 text-primary" />
-            <span className="text-lg font-semibold">OceanGuard</span>
+            <span className="text-lg font-semibold">CORSAIR</span>
           </div>
         </SidebarHeader>
         <SidebarContent>
