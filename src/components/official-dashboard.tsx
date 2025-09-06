@@ -225,6 +225,8 @@ export default function OfficialDashboard() {
 
   const handleStatusUpdate = async (reportId: string, newStatus: string) => {
     try {
+      console.log('Updating report:', reportId, 'to status:', newStatus); // Debug log
+      
       const reportRef = doc(db, 'reports', reportId);
       await updateDoc(reportRef, {
         status: newStatus,
@@ -239,6 +241,8 @@ export default function OfficialDashboard() {
 
       setSelectedReport(null);
       setActionType(null);
+      
+      console.log('Status update successful'); // Debug log
     } catch (error) {
       console.error('Error updating report status:', error);
       toast({
@@ -564,7 +568,12 @@ export default function OfficialDashboard() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => selectedReport && handleStatusUpdate(selectedReport.id, actionType || '')}
+              onClick={() => {
+                if (selectedReport && actionType) {
+                  const status = actionType === 'approve' ? 'approved' : 'rejected';
+                  handleStatusUpdate(selectedReport.id, status);
+                }
+              }}
               className={actionType === 'approve' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}
             >
               {actionType === 'approve' ? 'Approve Report' : 'Reject Report'}

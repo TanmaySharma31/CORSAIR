@@ -25,6 +25,8 @@ import LiveMap from '@/components/live-map';
 import MyReports from '@/components/my-reports';
 import OfficialDashboard from '@/components/official-dashboard';
 import OfficialSocialMediaFeed from '@/components/official-social-media-feed';
+import { LanguageSelector } from '@/components/language-selector';
+import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -117,6 +119,8 @@ function Dashboard() {
         <OfficialSocialMediaFeed />
     </div>
   );
+
+
 
   const AnalystDashboard = () => (
      <div className="p-4 sm:p-6 lg:p-8">
@@ -292,7 +296,7 @@ function Dashboard() {
                     (item.view === activeView)
                   }>
                   <item.icon/>
-                  {item.label}
+                  <TranslatedText text={item.label} />
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
@@ -303,7 +307,7 @@ function Dashboard() {
             <SidebarMenuItem>
               <SidebarMenuButton onClick={handleLogout}>
                 <LogOut />
-                Logout
+                <TranslatedText text="Logout" />
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -314,9 +318,10 @@ function Dashboard() {
           <div className="flex items-center gap-2">
             <SidebarTrigger className="lg:hidden" />
             <h2 className="text-sm sm:text-base lg:text-lg font-semibold truncate">
-             Welcome, {userData?.name || 'User'}!
+             <TranslatedText text="Welcome" />, {userData?.name || 'User'}!
             </h2>
           </div>
+          <LanguageSelector variant="button" />
         </header>
         {renderRoleSpecificContent()}
         <AuthStatusCheck />

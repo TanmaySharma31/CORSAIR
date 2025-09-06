@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { SignUpForm } from './sign-up-form';
 import { SignInForm } from './sign-in-form';
 import { Button } from '@/components/ui/button';
+import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 
 interface AuthFormProps {
   onLoginSuccess: () => void;
@@ -30,29 +31,33 @@ export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
       <div className="overlay-container hidden md:block">
         <div className="overlay">
           <div className="overlay-panel overlay-left">
-            <h1 className="text-3xl font-bold font-headline">Welcome Back!</h1>
+            <h1 className="text-3xl font-bold font-headline">
+              <TranslatedText text="Welcome Back!" />
+            </h1>
             <p className="text-sm font-extralight leading-snug mt-5 mb-8">
-              Sign in to access your dashboard and view real-time ocean hazard data.
+              <TranslatedText text="Sign in to access your dashboard and view real-time ocean hazard data." />
             </p>
             <Button
               variant="outline"
               className="bg-transparent border-primary-foreground hover:bg-primary-foreground/10 text-primary-foreground uppercase tracking-wider font-bold"
               onClick={() => setIsSignUp(false)}
             >
-              Sign In
+              <TranslatedText text="Sign In" />
             </Button>
           </div>
           <div className="overlay-panel overlay-right">
-            <h1 className="text-3xl font-bold font-headline">Join CORSAIR!</h1>
+            <h1 className="text-3xl font-bold font-headline">
+              <TranslatedText text="Join CORSAIR!" />
+            </h1>
             <p className="text-sm font-extralight leading-snug mt-5 mb-8">
-             Create an account to report incidents and help protect our coastlines.
+              <TranslatedText text="Create an account to report incidents and help protect our coastlines." />
             </p>
             <Button
               variant="outline"
               className="bg-transparent border-primary-foreground hover:bg-primary-foreground/10 text-primary-foreground uppercase tracking-wider font-bold"
               onClick={() => setIsSignUp(true)}
             >
-              Sign Up
+              <TranslatedText text="Sign Up" />
             </Button>
           </div>
         </div>
@@ -60,16 +65,16 @@ export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
        <div className="mt-3 sm:mt-4 text-center md:hidden p-3 sm:p-4">
           {isSignUp ? (
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Already have an account?{' '}
+              <TranslatedText text="Already have an account?" />{' '}
               <Button variant="link" className="p-0 h-auto text-xs sm:text-sm" onClick={() => setIsSignUp(false)}>
-                Sign In
+                <TranslatedText text="Sign In" />
               </Button>
             </p>
           ) : (
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Don&apos;t have an account?{' '}
+              <TranslatedText text="Don't have an account?" />{' '}
                <Button variant="link" className="p-0 h-auto text-xs sm:text-sm" onClick={() => setIsSignUp(true)}>
-                Sign Up
+                <TranslatedText text="Sign Up" />
               </Button>
             </p>
           )}

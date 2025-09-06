@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { TranslationProvider } from '@/contexts/TranslationContext';
 
 export const metadata: Metadata = {
   title: 'CORSAIR',
@@ -20,8 +21,10 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased h-full">
-        {children}
-        <Toaster />
+        <TranslationProvider>
+          {children}
+          <Toaster />
+        </TranslationProvider>
       </body>
     </html>
   );
