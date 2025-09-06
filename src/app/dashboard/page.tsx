@@ -1,11 +1,11 @@
 
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart, Users, Landmark, Megaphone, ShieldAlert, LayoutDashboard, LogOut, Map, BarChart2 } from 'lucide-react';
+import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2 } from 'lucide-react';
 import React from 'react';
 import {
   SidebarProvider,
@@ -20,6 +20,8 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import ReportIncident from '@/components/report-incident';
+import { auth } from '@/lib/firebase';
+import { onAuthStateChanged, User } from 'firebase/auth';
 
 
 function Dashboard() {
@@ -28,8 +30,23 @@ function Dashboard() {
   const role = searchParams.get('role') || 'citizen';
   const name = searchParams.get('name') || 'User';
 
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      setAuthLoading(false);
+    });
+
+    // Cleanup subscription on unmount
+    return () => unsubscribe();
+  }, []);
+
   const handleLogout = () => {
-    router.push('/');
+    auth.signOut().then(() => {
+        router.push('/');
+    });
   };
   
   const CitizenDashboard = () => (
@@ -75,6 +92,29 @@ function Dashboard() {
         </Card>
     </div>
   );
+
+  const AuthStatusCheck = () => (
+     <div className="p-8 pt-0">
+        <Card>
+            <CardHeader>
+                <CardTitle>Authentication Status</CardTitle>
+                <CardDescription>This box checks the live Firebase Auth state on the client.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {authLoading ? (
+                     <p>Checking auth status...</p>
+                ) : currentUser ? (
+                    <div>
+                        <p className="font-bold text-green-600">Status: Logged In</p>
+                        <p>Email: {currentUser.email}</p>
+                    </div>
+                ) : (
+                     <p className="font-bold text-red-600">Status: Not Logged In</p>
+                )}
+            </CardContent>
+        </Card>
+    </div>
+  )
 
 
   const renderRoleSpecificContent = () => {
@@ -124,7 +164,7 @@ function Dashboard() {
         ...baseItems,
         {
           href: '#',
-          icon: ShieldAlert,
+          icon: ShieldAlertIcon,
           label: 'All Reports'
         }
       ]
@@ -186,6 +226,7 @@ function Dashboard() {
           </div>
         </header>
         {renderRoleSpecificContent()}
+        <AuthStatusCheck />
       </SidebarInset>
     </SidebarProvider>
   );
