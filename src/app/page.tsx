@@ -8,13 +8,9 @@ import { Waves } from 'lucide-react';
 export default function Home() {
   const router = useRouter();
 
-  const handleLoginSuccess = (role: string, name: string) => {
-    router.push(`/dashboard?role=${role}&name=${encodeURIComponent(name)}`);
+  const handleAuthSuccess = () => {
+    router.push(`/dashboard`);
   };
-
-  const handleSignUpSuccess = (role: string, name: string) => {
-    router.push(`/dashboard?role=${role}&name=${encodeURIComponent(name)}`);
-  }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 md:p-8 font-body">
@@ -27,7 +23,7 @@ export default function Home() {
       <p className="text-center text-muted-foreground mb-8 max-w-md">
         A unified platform for reporting and monitoring ocean hazards in real-time.
       </p>
-      <AuthForm onLoginSuccess={handleLoginSuccess} onSignUpSuccess={handleSignUpSuccess} />
+      <AuthForm onLoginSuccess={handleAuthSuccess} onSignUpSuccess={handleAuthSuccess} />
     </main>
   );
 }

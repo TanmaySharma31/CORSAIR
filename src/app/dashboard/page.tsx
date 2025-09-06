@@ -2,7 +2,7 @@
 'use client';
 
 import { Suspense, useState, useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2 } from 'lucide-react';
@@ -20,28 +20,46 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import ReportIncident from '@/components/report-incident';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 
+
+interface UserData {
+  name: string;
+  role: string;
+}
 
 function Dashboard() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const role = searchParams.get('role') || 'citizen';
-  const name = searchParams.get('name') || 'User';
-
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [userData, setUserData] = useState<UserData | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-      setAuthLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        setCurrentUser(user);
+        const userDocRef = doc(db, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+          setUserData(userDoc.data() as UserData);
+        } else {
+          // Handle case where user exists in Auth but not Firestore
+          console.error("User data not found in Firestore.");
+          // You might want to sign them out or redirect
+        }
+      } else {
+        // No user is signed in.
+        setCurrentUser(null);
+        setUserData(null);
+        router.push('/'); // Redirect to login page
+      }
+      setLoading(false);
     });
 
-    // Cleanup subscription on unmount
     return () => unsubscribe();
-  }, []);
+  }, [router]);
 
   const handleLogout = () => {
     auth.signOut().then(() => {
@@ -98,18 +116,12 @@ function Dashboard() {
         <Card>
             <CardHeader>
                 <CardTitle>Authentication Status</CardTitle>
-                <CardDescription>This box checks the live Firebase Auth state on the client and the props passed from the previous page.</CardDescription>
+                <CardDescription>This box checks the live Firebase Auth state and user data from Firestore.</CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    <p className="font-semibold">Role from URL:</p>
-                    <p>{role}</p>
-
-                    <p className="font-semibold">Name from URL:</p>
-                    <p>{name}</p>
-
                     <p className="font-semibold">Live Auth Status:</p>
-                    {authLoading ? (
+                    {loading ? (
                         <p>Checking...</p>
                     ) : currentUser ? (
                         <p className="font-bold text-green-600">Logged In</p>
@@ -118,11 +130,17 @@ function Dashboard() {
                     )}
 
                     <p className="font-semibold">Live User Email:</p>
-                     {authLoading ? (
+                     {loading ? (
                         <p>Checking...</p>
                     ) : (
                         <p>{currentUser?.email || 'N/A'}</p>
                      )}
+                    
+                     <p className="font-semibold">Name from DB:</p>
+                     <p>{userData?.name || 'Loading...'}</p>
+
+                     <p className="font-semibold">Role from DB:</p>
+                     <p>{userData?.role || 'Loading...'}</p>
                 </div>
             </CardContent>
         </Card>
@@ -131,7 +149,9 @@ function Dashboard() {
 
 
   const renderRoleSpecificContent = () => {
-    switch (role) {
+    if (loading) return <p className="p-8">Loading dashboard...</p>;
+    
+    switch (userData?.role) {
       case 'citizen':
         return <CitizenDashboard />;
       case 'official':
@@ -141,7 +161,7 @@ function Dashboard() {
       default:
         return (
           <div className="p-8">
-            <p>Invalid role. Please sign in again.</p>
+            <p>Role not found or invalid. Please sign in again.</p>
           </div>
         );
     }
@@ -160,6 +180,8 @@ function Dashboard() {
         label: 'Live Map'
       }
     ];
+    
+    const role = userData?.role;
 
     if (role === 'citizen') {
       return [
@@ -194,6 +216,14 @@ function Dashboard() {
     }
     return baseItems;
 
+  }
+  
+  if (loading) {
+    return (
+        <div className="flex items-center justify-center h-screen">
+            <p>Loading...</p>
+        </div>
+    );
   }
 
   return (
@@ -234,7 +264,7 @@ function Dashboard() {
           <div className="flex items-center gap-2">
             <SidebarTrigger className="md:hidden" />
             <h2 className="text-lg font-semibold">
-             Welcome, {name}!
+             Welcome, {userData?.name || 'User'}!
             </h2>
           </div>
         </header>

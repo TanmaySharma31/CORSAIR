@@ -7,8 +7,8 @@ import { SignInForm } from './sign-in-form';
 import { Button } from '@/components/ui/button';
 
 interface AuthFormProps {
-  onLoginSuccess: (role: string, name: string) => void;
-  onSignUpSuccess: (role: string, name: string) => void;
+  onLoginSuccess: () => void;
+  onSignUpSuccess: () => void;
 }
 
 
