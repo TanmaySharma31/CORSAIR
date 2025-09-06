@@ -44,6 +44,10 @@ export async function createReportAction(input: CreateReportInput): Promise<{ su
       return { success: true };
 
     } catch (error: any) {
+      if (error.code === 'storage/unknown') {
+        console.error("Firebase Storage Error: This is often a CORS configuration issue. Please ensure your storage bucket has the correct CORS settings. See https://firebase.google.com/docs/storage/web/cors for more information.", error);
+        return { success: false, error: "Failed to upload image due to a permission error. Please check the CORS configuration on your Firebase Storage bucket." };
+      }
       console.error("Error creating report:", error);
       // Return a structured error response with the actual error message
       return { success: false, error: error.message || "Failed to create report." };
