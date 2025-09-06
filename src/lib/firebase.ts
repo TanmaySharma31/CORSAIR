@@ -3,11 +3,12 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
   projectId: 'auth-swapper',
   appId: '1:51956206240:web:a58a127864ff743c4317c5',
-  storageBucket: 'auth-swapper.firebasestorage.app',
+  storageBucket: 'auth-swapper.appspot.com',
   apiKey: 'AIzaSyBKDCz78kJ5nDcfCW9JGxlCs6yC4ieT7M8',
   authDomain: 'auth-swapper.firebaseapp.com',
   messagingSenderId: '51956206240',
@@ -23,5 +24,6 @@ if (!getApps().length) {
 
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 
-export { app, auth, db };
+export { app, auth, db, storage };
