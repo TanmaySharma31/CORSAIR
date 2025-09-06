@@ -1,7 +1,6 @@
 
 'use server';
 
-import * as admin from 'firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 
 // Define the input type for our action
@@ -13,35 +12,47 @@ interface CreateReportInput {
     photoDataUri: string;
 }
 
-// Ensure Firebase Admin is initialized
-// This pattern prevents re-initializing the app on every hot-reload
-if (!admin.apps.length) {
-    try {
-        const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY!);
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-            storageBucket: 'auth-swapper.appspot.com',
-        });
-    } catch (error) {
-        console.error("Failed to initialize Firebase Admin SDK:", error);
-        // We will throw an error here to be caught by the main function
-        // This prevents the action from proceeding with an uninitialized app
+// Initialize Firebase Admin SDK with better error handling
+async function getFirebaseAdmin() {
+    const { initializeApp, getApps, cert } = await import('firebase-admin/app');
+    const { getFirestore } = await import('firebase-admin/firestore');
+    const { getStorage } = await import('firebase-admin/storage');
+    
+    // Check if app is already initialized
+    if (getApps().length === 0) {
+        try {
+            if (!process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+                throw new Error('FIREBASE_SERVICE_ACCOUNT_KEY environment variable is not set');
+            }
+            
+            const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+            
+            initializeApp({
+                credential: cert(serviceAccount),
+                storageBucket: 'auth-swapper.firebasestorage.app',
+            });
+            
+            console.log('Firebase Admin SDK initialized successfully');
+        } catch (error) {
+            console.error("Failed to initialize Firebase Admin SDK:", error);
+            throw error;
+        }
     }
+    
+    return {
+        db: getFirestore(),
+        storage: getStorage()
+    };
 }
 
 
 export async function createReport(input: CreateReportInput) {
     const { userId, eventType, description, location, photoDataUri } = input;
     
-    // Check for Firebase Admin SDK initialization
-    if (!admin.apps.length) {
-        return { success: false, error: "Firebase Admin not initialized. Check server logs." };
-    }
-    
-    const db = admin.firestore();
-    const storage = admin.storage();
-
     try {
+        // Initialize Firebase Admin
+        const { db, storage } = await getFirebaseAdmin();
+
         // 1. Upload image to Firebase Storage
         const bucket = storage.bucket();
 
@@ -62,6 +73,9 @@ export async function createReport(input: CreateReportInput) {
         await file.makePublic();
         const photoUrl = file.publicUrl();
 
+        // Import FieldValue for timestamp
+        const { FieldValue } = await import('firebase-admin/firestore');
+
         // 2. Save report to Firestore
         await db.collection('reports').add({
             userId,
@@ -69,7 +83,7 @@ export async function createReport(input: CreateReportInput) {
             description,
             location,
             photoUrl,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
             status: 'new',
         });
 
