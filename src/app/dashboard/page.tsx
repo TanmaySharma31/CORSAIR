@@ -84,7 +84,7 @@ function Dashboard() {
             <CardHeader>
                 <CardTitle>Analytics Dashboard</CardTitle>
                 <CardDescription>Analyze trends and visualize hazard data.</CardDescription>
-            </CardHeader>
+            </Header>
             <CardContent>
                  {/* Placeholder for charts */}
                 <p>Data visualizations and social media trends will appear here.</p>
@@ -98,19 +98,32 @@ function Dashboard() {
         <Card>
             <CardHeader>
                 <CardTitle>Authentication Status</CardTitle>
-                <CardDescription>This box checks the live Firebase Auth state on the client.</CardDescription>
+                <CardDescription>This box checks the live Firebase Auth state on the client and the props passed from the previous page.</CardDescription>
             </CardHeader>
             <CardContent>
-                {authLoading ? (
-                     <p>Checking auth status...</p>
-                ) : currentUser ? (
-                    <div>
-                        <p className="font-bold text-green-600">Status: Logged In</p>
-                        <p>Email: {currentUser.email}</p>
-                    </div>
-                ) : (
-                     <p className="font-bold text-red-600">Status: Not Logged In</p>
-                )}
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                    <p className="font-semibold">Role from URL:</p>
+                    <p>{role}</p>
+
+                    <p className="font-semibold">Name from URL:</p>
+                    <p>{name}</p>
+
+                    <p className="font-semibold">Live Auth Status:</p>
+                    {authLoading ? (
+                        <p>Checking...</p>
+                    ) : currentUser ? (
+                        <p className="font-bold text-green-600">Logged In</p>
+                    ) : (
+                        <p className="font-bold text-red-600">Not Logged In</p>
+                    )}
+
+                    <p className="font-semibold">Live User Email:</p>
+                     {authLoading ? (
+                        <p>Checking...</p>
+                    ) : (
+                        <p>{currentUser?.email || 'N/A'}</p>
+                     )}
+                </div>
             </CardContent>
         </Card>
     </div>
@@ -240,3 +253,5 @@ export default function DashboardPage() {
         </Suspense>
     )
 }
+
+    
