@@ -5,8 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Github, Loader2 } from 'lucide-react';
-import { useState } from 'react';
-import { createUserWithEmailAndPassword, fetchSignInMethodsForEmail } from 'firebase/auth';
+import { useState, useTransition } from 'react';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
@@ -25,6 +25,7 @@ import { LinkedinIcon } from '../icons/linkedin-icon';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { checkEmailAvailability } from '@/ai/flows/email-availability-check';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -41,6 +42,7 @@ interface SignUpFormProps {
 
 export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
     const [loading, setLoading] = useState(false);
+    const [isPending, startTransition] = useTransition();
     const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -48,11 +50,27 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
     mode: 'onTouched',
   });
 
+  const { trigger, formState: { errors } } = form;
+
+  const handleEmailBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
+    await trigger('email');
+    const emailValue = e.target.value;
+    if (!errors.email && emailValue) {
+      startTransition(async () => {
+        const { isAvailable } = await checkEmailAvailability({ email: emailValue });
+        if (!isAvailable) {
+          form.setError('email', { type: 'manual', message: 'This email is already in use.' });
+        }
+      });
+    }
+  };
+
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-        const methods = await fetchSignInMethodsForEmail(auth, values.email);
-        if (methods.length > 0) {
+        const { isAvailable } = await checkEmailAvailability({ email: values.email });
+        if (!isAvailable) {
             form.setError('email', { type: 'manual', message: 'This email is already taken.' });
             setLoading(false);
             return;
@@ -131,8 +149,13 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                       <FormLabel className="sr-only">Email</FormLabel>
                       <div className="relative">
                         <FormControl>
-                          <Input type="email" placeholder="Email" {...field} disabled={loading} />
+                          <Input type="email" placeholder="Email" {...field} onBlur={handleEmailBlur} disabled={loading} />
                         </FormControl>
+                         {isPending && (
+                          <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          </div>
+                        )}
                       </div>
                       <FormMessage />
                     </FormItem>
@@ -199,3 +222,5 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
     </div>
   );
 }
+
+    
