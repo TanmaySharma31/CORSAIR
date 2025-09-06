@@ -8,73 +8,57 @@ body {
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --background: 230 50% 95%;
+    --foreground: 240 6% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 240 6% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
+    --popover-foreground: 240 6% 10%;
+    --primary: 231 48% 48%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
+    --secondary: 230 25% 90%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 230 25% 90%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 36 100% 50%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --border: 230 20% 85%;
+    --input: 230 20% 85%;
+    --ring: 36 100% 50%;
+    --radius: 0.5rem;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 0 0% 3.9%;
+    --background: 240 5% 15%;
     --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
+    --card: 240 5% 20%;
     --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
+    --popover: 240 5% 15%;
     --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
+    --primary: 231 48% 58%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 3.7% 25%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
+    --muted: 240 3.7% 25%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 36 100% 60%;
+    --accent-foreground: 0 0% 10%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --border: 240 3.7% 25%;
+    --input: 240 3.7% 25%;
+    --ring: 36 100% 60%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
 
@@ -84,5 +68,51 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .form-container-base {
+    @apply absolute top-0 h-full transition-all duration-600 ease-in-out;
+  }
+  .sign-in-container {
+    @apply left-0 w-1/2 z-20;
+  }
+  .right-panel-active .sign-in-container {
+    @apply transform translate-x-full;
+  }
+  .sign-up-container {
+    @apply left-0 w-1/2 opacity-0 z-10;
+  }
+  .right-panel-active .sign-up-container {
+    @apply transform translate-x-full opacity-100 z-50 animate-show;
+  }
+  .overlay-container {
+    @apply absolute top-0 left-1/2 w-1/2 h-full overflow-hidden transition-transform duration-600 ease-in-out z-[100];
+  }
+  .right-panel-active .overlay-container {
+    @apply transform -translate-x-full;
+  }
+  .overlay {
+    @apply bg-primary text-primary-foreground relative -left-full h-full w-[200%] transform transition-transform ease-in-out;
+    transition-duration: 600ms;
+  }
+  .right-panel-active .overlay {
+    @apply transform translate-x-1/2;
+  }
+  .overlay-panel {
+    @apply absolute flex items-center justify-center flex-col px-10 text-center top-0 h-full w-1/2 transform transition-transform duration-600 ease-in-out;
+  }
+  .overlay-left {
+    @apply -translate-x-[20%];
+  }
+  .right-panel-active .overlay-left {
+    @apply transform translate-x-0;
+  }
+  .overlay-right {
+    @apply right-0 translate-x-0;
+  }
+  .right-panel-active .overlay-right {
+    @apply transform translate-x-[20%];
   }
 }

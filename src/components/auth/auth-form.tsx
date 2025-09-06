@@ -1,0 +1,73 @@
+
+'use client';
+
+import React, { useState } from 'react';
+import { SignUpForm } from './sign-up-form';
+import { SignInForm } from './sign-in-form';
+import { Button } from '@/components/ui/button';
+
+export function AuthForm() {
+  const [isSignUp, setIsSignUp] = useState(false);
+
+  return (
+    <div
+      className={`bg-card rounded-2xl shadow-2xl relative overflow-hidden w-full max-w-sm md:max-w-4xl min-h-[600px] md:min-h-[520px] ${
+        isSignUp ? 'right-panel-active' : ''
+      }`}
+    >
+      <div className="form-container-base sign-up-container">
+        <SignUpForm />
+      </div>
+      <div className="form-container-base sign-in-container">
+        <SignInForm />
+      </div>
+      <div className="overlay-container hidden md:block">
+        <div className="overlay">
+          <div className="overlay-panel overlay-left">
+            <h1 className="text-3xl font-bold font-headline">Welcome Back!</h1>
+            <p className="text-sm font-extralight leading-snug mt-5 mb-8">
+              To keep connected with us please login with your personal info
+            </p>
+            <Button
+              variant="outline"
+              className="bg-transparent border-primary-foreground hover:bg-primary-foreground/10 text-primary-foreground uppercase tracking-wider font-bold"
+              onClick={() => setIsSignUp(false)}
+            >
+              Sign In
+            </Button>
+          </div>
+          <div className="overlay-panel overlay-right">
+            <h1 className="text-3xl font-bold font-headline">Hello, Friend!</h1>
+            <p className="text-sm font-extralight leading-snug mt-5 mb-8">
+              Enter your personal details and start your journey with us
+            </p>
+            <Button
+              variant="outline"
+              className="bg-transparent border-primary-foreground hover:bg-primary-foreground/10 text-primary-foreground uppercase tracking-wider font-bold"
+              onClick={() => setIsSignUp(true)}
+            >
+              Sign Up
+            </Button>
+          </div>
+        </div>
+      </div>
+       <div className="mt-4 text-center md:hidden">
+          {isSignUp ? (
+            <p className="text-sm text-muted-foreground">
+              Already have an account?{' '}
+              <Button variant="link" className="p-0 h-auto" onClick={() => setIsSignUp(false)}>
+                Sign In
+              </Button>
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Don&apos;t have an account?{' '}
+               <Button variant="link" className="p-0 h-auto" onClick={() => setIsSignUp(true)}>
+                Sign Up
+              </Button>
+            </p>
+          )}
+        </div>
+    </div>
+  );
+}
