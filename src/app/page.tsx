@@ -8,12 +8,12 @@ import { Waves } from 'lucide-react';
 export default function Home() {
   const router = useRouter();
 
-  const handleLoginSuccess = (role: string) => {
-    router.push(`/dashboard?role=${role}`);
+  const handleLoginSuccess = (role: string, name: string) => {
+    router.push(`/dashboard?role=${role}&name=${encodeURIComponent(name)}`);
   };
 
-  const handleSignUpSuccess = (role: string) => {
-    router.push(`/dashboard?role=${role}`);
+  const handleSignUpSuccess = (role: string, name: string) => {
+    router.push(`/dashboard?role=${role}&name=${encodeURIComponent(name)}`);
   }
 
   return (

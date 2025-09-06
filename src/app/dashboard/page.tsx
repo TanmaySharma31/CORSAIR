@@ -26,6 +26,7 @@ function Dashboard() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const role = searchParams.get('role') || 'citizen';
+  const name = searchParams.get('name') || 'User';
 
   const handleLogout = () => {
     router.push('/');
@@ -180,7 +181,7 @@ function Dashboard() {
           <div className="flex items-center gap-2">
             <SidebarTrigger className="md:hidden" />
             <h2 className="text-lg font-semibold">
-              {role.charAt(0).toUpperCase() + role.slice(1)} Dashboard
+             Welcome, {name}!
             </h2>
           </div>
         </header>

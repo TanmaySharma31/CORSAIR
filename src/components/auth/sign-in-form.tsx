@@ -35,7 +35,7 @@ const formSchema = z.object({
 });
 
 interface SignInFormProps {
-    onLoginSuccess: (role: string) => void;
+    onLoginSuccess: (role: string, name: string) => void;
 }
 
 export function SignInForm({ onLoginSuccess }: SignInFormProps) {
@@ -61,11 +61,12 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
       if (userDoc.exists()) {
         const userData = userDoc.data();
         const role = userData.role;
+        const name = userData.name;
         toast({
             title: "Sign in successful!",
-            description: `Welcome back! You are signed in as a ${role}.`,
+            description: `Welcome back, ${name}! You are signed in as a ${role}.`,
         });
-        onLoginSuccess(role);
+        onLoginSuccess(role, name);
       } else {
         throw new Error("User role not found.");
       }

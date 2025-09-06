@@ -37,7 +37,7 @@ const formSchema = z.object({
 });
 
 interface SignUpFormProps {
-    onSignUpSuccess: (role: string) => void;
+    onSignUpSuccess: (role: string, name: string) => void;
 }
 
 export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
@@ -87,9 +87,9 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
 
       toast({
         title: "Sign up successful!",
-        description: `Welcome! Your account has been created as a ${values.role}.`,
+        description: `Welcome, ${values.name}! Your account has been created as a ${values.role}.`,
       });
-      onSignUpSuccess(values.role);
+      onSignUpSuccess(values.role, values.name);
 
     } catch (error: any) {
         console.error('Sign up error:', error);
