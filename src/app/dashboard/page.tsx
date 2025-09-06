@@ -5,7 +5,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2 } from 'lucide-react';
+import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2, MessageSquare } from 'lucide-react';
 import React from 'react';
 import {
   SidebarProvider,
@@ -23,6 +23,8 @@ import FloatingReportButton from '@/components/floating-report-button';
 import CommunityFeed from '@/components/community-feed';
 import LiveMap from '@/components/live-map';
 import MyReports from '@/components/my-reports';
+import OfficialDashboard from '@/components/official-dashboard';
+import OfficialSocialMediaFeed from '@/components/official-social-media-feed';
 import { auth, db } from '@/lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
@@ -42,6 +44,7 @@ function Dashboard() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      console.log('Auth state changed:', user ? `User: ${user.uid}` : 'No user');
       if (user) {
         setCurrentUser(user);
         const userDocRef = doc(db, 'users', user.uid);
@@ -54,10 +57,12 @@ function Dashboard() {
           // You might want to sign them out or redirect
         }
       } else {
-        // No user is signed in.
+        // No user is signed in - only redirect if we're not already redirecting
+        console.log('No user detected, redirecting to login...');
         setCurrentUser(null);
         setUserData(null);
-        router.push('/'); // Redirect to login page
+        // Use replace instead of push to prevent back button issues
+        router.replace('/');
       }
       setLoading(false);
     });
@@ -65,10 +70,22 @@ function Dashboard() {
     return () => unsubscribe();
   }, [router]);
 
-  const handleLogout = () => {
-    auth.signOut().then(() => {
-        router.push('/');
-    });
+  const handleLogout = async () => {
+    try {
+      console.log('Logging out user...');
+      await auth.signOut();
+      console.log('User signed out successfully');
+      // Clear local state immediately
+      setCurrentUser(null);
+      setUserData(null);
+      setLoading(false);
+      // Force redirect to home page
+      router.replace('/');
+    } catch (error) {
+      console.error('Error signing out:', error);
+      // Still redirect even if there's an error
+      router.replace('/');
+    }
   };
   
   const CitizenDashboard = () => (
@@ -89,18 +106,15 @@ function Dashboard() {
     </div>
   );
 
-  const OfficialDashboard = () => (
+  const OfficialDashboardView = () => (
      <div className="p-8">
-        <Card>
-            <CardHeader>
-                <CardTitle>Official Command Center</CardTitle>
-                <CardDescription>Review and manage incoming hazard reports.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                {/* Placeholder for report list */}
-                <p>Incoming reports will be displayed here.</p>
-            </CardContent>
-        </Card>
+        <OfficialDashboard />
+    </div>
+  );
+
+  const OfficialSocialMediaView = () => (
+    <div className="p-8">
+        <OfficialSocialMediaFeed />
     </div>
   );
 
@@ -167,12 +181,16 @@ function Dashboard() {
     if (activeView === 'reports') {
       return <MyReportsView />;
     }
+
+    if (activeView === 'social-media') {
+      return <OfficialSocialMediaView />;
+    }
     
     switch (userData?.role) {
       case 'citizen':
         return <CitizenDashboard />;
       case 'official':
-        return <OfficialDashboard />;
+        return <OfficialDashboardView />;
       case 'analyst':
         return <AnalystDashboard />;
       default:
@@ -222,6 +240,12 @@ function Dashboard() {
           icon: ShieldAlertIcon,
           label: 'All Reports',
           view: 'reports'
+        },
+        {
+          href: '#',
+          icon: MessageSquare,
+          label: 'Social Media',
+          view: 'social-media'
         }
       ]
     }
