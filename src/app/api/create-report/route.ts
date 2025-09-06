@@ -7,24 +7,18 @@ import * as admin from 'firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 
 // This is your service account key. It's safe to use here because this code only runs on the server.
-// IMPORTANT: You must generate your own service account key in the Firebase console
-// and set it as an environment variable.
-// Go to Project Settings -> Service accounts -> Generate new private key
-// Then create a .env.local file in your project root and add:
-// FIREBASE_SERVICE_ACCOUNT_KEY=...
 const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
 
-// --- Robust Initialization ---
-
-let serviceAccount;
+let serviceAccount: admin.ServiceAccount | undefined;
 if (serviceAccountString) {
     try {
       serviceAccount = JSON.parse(serviceAccountString);
     } catch (error) {
       console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY. Make sure it's a valid JSON object.", error);
-      // Set serviceAccount to undefined so the initialization check fails gracefully
       serviceAccount = undefined;
     }
+} else {
+    console.error("FIREBASE_SERVICE_ACCOUNT_KEY environment variable is not set.");
 }
 
 
@@ -36,9 +30,12 @@ if (!admin.apps.length) {
             credential: admin.credential.cert(serviceAccount),
             storageBucket: 'auth-swapper.appspot.com', // Make sure this matches your bucket name
         });
+        console.log("Firebase Admin SDK initialized successfully.");
     } catch(error) {
         console.error("Firebase Admin SDK initialization error:", error);
     }
+  } else {
+    console.error("Could not initialize Firebase Admin SDK because service account credentials are missing or invalid.");
   }
 }
 
@@ -47,9 +44,10 @@ const storage = admin.apps.length ? admin.storage() : null;
 
 export async function POST(req: NextRequest) {
   // --- Pre-flight Checks inside the handler ---
-  if (!serviceAccount || !admin.apps.length || !db || !storage) {
+  if (!admin.apps.length || !db || !storage) {
     const errorMessage = "Firebase server credentials are not configured correctly. Check environment variables and server logs.";
-     return NextResponse.json({ success: false, error: errorMessage }, { status: 500 });
+    console.error("API Error:", errorMessage);
+    return NextResponse.json({ success: false, error: errorMessage }, { status: 500 });
   }
 
   try {
