@@ -5,6 +5,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Github } from 'lucide-react';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +21,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { GoogleIcon } from '../icons/google-icon';
 import { LinkedinIcon } from '../icons/linkedin-icon';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   email: z.string().email({
@@ -33,6 +38,8 @@ interface SignInFormProps {
 }
 
 export function SignInForm({ onLoginSuccess }: SignInFormProps) {
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -41,21 +48,38 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // This is a mock-up. In a real app, you'd handle authentication here
-    // and fetch the user's role from your database.
-    console.log('Sign in values:', values);
-    
-    // For demonstration, we'll assign a role based on the email.
-    let role = 'citizen'; // default role
-    if (values.email.includes('official')) {
-        role = 'official';
-    } else if (values.email.includes('analyst')) {
-        role = 'analyst';
-    }
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setLoading(true);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
 
-    alert(`Signed in successfully as ${role} (mock)!`);
-    onLoginSuccess(role);
+      // Fetch user role from Firestore
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (userDoc.exists()) {
+        const userData = userDoc.data();
+        const role = userData.role;
+        toast({
+            title: "Sign in successful!",
+            description: `Welcome back! You are signed in as a ${role}.`,
+        });
+        onLoginSuccess(role);
+      } else {
+        throw new Error("User role not found.");
+      }
+    } catch (error: any) {
+        console.error('Sign in error:', error);
+        const errorMessage = error.message || "An unexpected error occurred during sign-in.";
+        toast({
+            variant: "destructive",
+            title: "Sign in failed",
+            description: errorMessage,
+        });
+    } finally {
+        setLoading(false);
+    }
   }
 
   return (
@@ -88,7 +112,7 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
                     <FormItem>
                       <FormLabel className="sr-only">Email</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="Email" {...field} />
+                        <Input type="email" placeholder="Email" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -101,7 +125,7 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
                     <FormItem>
                       <FormLabel className="sr-only">Password</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Password" {...field} />
+                        <Input type="password" placeholder="Password" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -114,8 +138,8 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
               >
                 Forgot your password?
               </Button>
-              <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground">
-                Sign In
+              <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground" disabled={loading}>
+                {loading ? 'Signing In...' : 'Sign In'}
               </Button>
             </div>
           </form>

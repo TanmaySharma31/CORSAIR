@@ -4,10 +4,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Github, Loader2, CheckCircle, XCircle } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { Github, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { createUserWithEmailAndPassword, fetchSignInMethodsForEmail } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
 
-import { checkEmailAvailability } from '@/ai/flows/email-availability-check';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -22,6 +24,7 @@ import { GoogleIcon } from '../icons/google-icon';
 import { LinkedinIcon } from '../icons/linkedin-icon';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -37,70 +40,51 @@ interface SignUpFormProps {
 }
 
 export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
+    const [loading, setLoading] = useState(false);
+    const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { name: '', email: '', password: '', role: 'citizen' },
     mode: 'onTouched',
   });
 
-  const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'unavailable'>('idle');
-  const emailValue = form.watch('email');
-
-  useEffect(() => {
-    const emailState = form.getFieldState('email');
-    if (!emailValue || emailState.invalid) {
-      setEmailStatus('idle');
-      return;
-    }
-
-    const handler = setTimeout(async () => {
-      if (emailState.isDirty && !emailState.invalid) {
-        setEmailStatus('checking');
-        try {
-          const result = await checkEmailAvailability({ email: emailValue });
-          if (result.isAvailable) {
-            setEmailStatus('available');
-            if (form.getValues('email') === emailValue) {
-               form.clearErrors('email');
-            }
-          } else {
-            setEmailStatus('unavailable');
-            if (form.getValues('email') === emailValue) {
-              form.setError('email', { type: 'manual', message: 'This email is already taken.' });
-            }
-          }
-        } catch (error) {
-          console.error('Error checking email availability:', error);
-          setEmailStatus('idle');
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setLoading(true);
+    try {
+        const methods = await fetchSignInMethodsForEmail(auth, values.email);
+        if (methods.length > 0) {
+            form.setError('email', { type: 'manual', message: 'This email is already taken.' });
+            setLoading(false);
+            return;
         }
-      }
-    }, 500); // 500ms debounce
 
-    return () => {
-      clearTimeout(handler);
-    };
-  }, [emailValue, form]);
-  
-  const EmailStatusIcon = useMemo(() => {
-    if(form.getFieldState('email').invalid && emailStatus !== 'checking') return null;
-    switch (emailStatus) {
-      case 'checking':
-        return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
-      case 'available':
-        return <CheckCircle className="h-4 w-4 text-chart-2" />;
-      case 'unavailable':
-        return <XCircle className="h-4 w-4 text-destructive" />;
-      default:
-        return null;
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      // Store user role in Firestore
+      await setDoc(doc(db, 'users', user.uid), {
+        name: values.name,
+        email: values.email,
+        role: values.role,
+      });
+
+      toast({
+        title: "Sign up successful!",
+        description: `Welcome! Your account has been created as a ${values.role}.`,
+      });
+      onSignUpSuccess(values.role);
+
+    } catch (error: any) {
+        console.error('Sign up error:', error);
+        const errorMessage = error.message || "An unexpected error occurred during sign-up.";
+        toast({
+            variant: "destructive",
+            title: "Sign up failed",
+            description: errorMessage,
+        });
+    } finally {
+        setLoading(false);
     }
-  }, [emailStatus, form]);
-
-
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // This is a mock-up. In a real app, you'd handle registration here.
-    console.log('Sign up values:', values);
-    alert(`Signed up successfully as a ${values.role} (mock)!`);
-    onSignUpSuccess(values.role);
   }
 
   return (
@@ -133,7 +117,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     <FormItem>
                       <FormLabel className="sr-only">Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="Name" {...field} />
+                        <Input placeholder="Name" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -147,11 +131,8 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                       <FormLabel className="sr-only">Email</FormLabel>
                       <div className="relative">
                         <FormControl>
-                          <Input type="email" placeholder="Email" {...field} />
+                          <Input type="email" placeholder="Email" {...field} disabled={loading} />
                         </FormControl>
-                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                          {EmailStatusIcon}
-                        </div>
                       </div>
                       <FormMessage />
                     </FormItem>
@@ -164,7 +145,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     <FormItem>
                       <FormLabel className="sr-only">Password</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Password" {...field} />
+                        <Input type="password" placeholder="Password" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -181,6 +162,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                           onValueChange={field.onChange}
                           defaultValue={field.value}
                           className="flex justify-around"
+                          disabled={loading}
                         >
                           <FormItem className="flex items-center space-x-2 space-y-0">
                             <FormControl>
@@ -207,8 +189,8 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                   )}
                 />
               </div>
-              <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground">
-                Sign Up
+              <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground" disabled={loading}>
+                 {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait</> : 'Sign Up'}
               </Button>
             </div>
           </form>

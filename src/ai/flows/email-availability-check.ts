@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -10,6 +11,23 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { getApps, initializeApp } from "firebase/app";
+import { getAuth, fetchSignInMethodsForEmail } from "firebase/auth";
+
+const firebaseConfig = {
+  projectId: 'auth-swapper',
+  appId: '1:51956206240:web:a58a127864ff743c4317c5',
+  storageBucket: 'auth-swapper.firebasestorage.app',
+  apiKey: 'AIzaSyBKDCz78kJ5nDcfCW9JGxlCs6yC4ieT7M8',
+  authDomain: 'auth-swapper.firebaseapp.com',
+  messagingSenderId: '51956206240',
+};
+
+if (!getApps().length) {
+  initializeApp(firebaseConfig);
+}
+const auth = getAuth();
+
 
 const CheckEmailAvailabilityInputSchema = z.object({
   email: z.string().email().describe('The email address to check.'),
@@ -35,23 +53,20 @@ export async function checkEmailAvailability(
   return checkEmailAvailabilityFlow(input);
 }
 
-const checkEmailAvailabilityPrompt = ai.definePrompt({
-  name: 'checkEmailAvailabilityPrompt',
-  input: {schema: CheckEmailAvailabilityInputSchema},
-  output: {schema: CheckEmailAvailabilityOutputSchema},
-  prompt: `You are an API that checks if an email is available for registration.  Respond with \"isAvailable\": true if the email is available and  \"isAvailable\": false if the email is not available.  Assume that all emails are available unless they are [available@example.com].
-
-  Email: {{{email}}}`,
-});
-
 const checkEmailAvailabilityFlow = ai.defineFlow(
   {
     name: 'checkEmailAvailabilityFlow',
     inputSchema: CheckEmailAvailabilityInputSchema,
     outputSchema: CheckEmailAvailabilityOutputSchema,
   },
-  async input => {
-    const {output} = await checkEmailAvailabilityPrompt(input);
-    return output!;
+  async ({email}) => {
+    try {
+        const methods = await fetchSignInMethodsForEmail(auth, email);
+        return { isAvailable: methods.length === 0 };
+    } catch (error) {
+        console.error("Error checking email availability in flow: ", error);
+        // Default to unavailable on error to prevent issues, or handle as needed
+        return { isAvailable: false };
+    }
   }
 );
