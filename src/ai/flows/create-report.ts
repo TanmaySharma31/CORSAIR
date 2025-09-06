@@ -12,7 +12,21 @@ import { z } from 'genkit';
 import { getStorage, ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
-import { storage, db } from '@/lib/firebase';
+import { getApps, initializeApp, getApp } from 'firebase/app';
+
+// Re-initialize firebase here for the server-side flow environment
+const firebaseConfig = {
+  projectId: 'auth-swapper',
+  appId: '1:51956206240:web:a58a127864ff743c4317c5',
+  storageBucket: 'auth-swapper.appspot.com',
+  apiKey: 'AIzaSyBKDCz78kJ5nDcfCW9JGxlCs6yC4ieT7M8',
+  authDomain: 'auth-swapper.firebaseapp.com',
+  messagingSenderId: '51956206240',
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const storage = getStorage(app);
 
 
 const CreateReportInputSchema = z.object({
