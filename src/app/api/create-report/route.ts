@@ -1,4 +1,7 @@
 
+import { config } from 'dotenv';
+config(); // Load environment variables from .env file
+
 import { NextRequest, NextResponse } from 'next/server';
 import * as admin from 'firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
@@ -13,33 +16,29 @@ const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
 
 // --- Robust Initialization ---
 
-// Check if the service account key is present
-if (!serviceAccountString) {
-  // This check runs when the file is loaded, but we'll also check inside the POST handler
-  // to ensure we always provide a JSON response.
-  console.error("FIREBASE_SERVICE_ACCOUNT_KEY environment variable is not set.");
-}
-
 let serviceAccount;
-try {
-  // Try to parse the service account key
-  if (serviceAccountString) {
-    serviceAccount = JSON.parse(serviceAccountString);
-  }
-} catch (error) {
-  console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY. Make sure it's a valid JSON object.", error);
-  // Set serviceAccount to undefined so the initialization check fails gracefully
-  serviceAccount = undefined;
+if (serviceAccountString) {
+    try {
+      serviceAccount = JSON.parse(serviceAccountString);
+    } catch (error) {
+      console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY. Make sure it's a valid JSON object.", error);
+      // Set serviceAccount to undefined so the initialization check fails gracefully
+      serviceAccount = undefined;
+    }
 }
 
 
 // Initialize the Firebase Admin SDK if it hasn't been already
 if (!admin.apps.length) {
   if (serviceAccount) {
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-      storageBucket: 'auth-swapper.appspot.com', // Make sure this matches your bucket name
-    });
+    try {
+        admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount),
+            storageBucket: 'auth-swapper.appspot.com', // Make sure this matches your bucket name
+        });
+    } catch(error) {
+        console.error("Firebase Admin SDK initialization error:", error);
+    }
   }
 }
 
@@ -48,12 +47,9 @@ const storage = admin.apps.length ? admin.storage() : null;
 
 export async function POST(req: NextRequest) {
   // --- Pre-flight Checks inside the handler ---
-  if (!serviceAccount) {
-    const errorMessage = "Firebase server credentials are not configured correctly. Check environment variables.";
+  if (!serviceAccount || !admin.apps.length || !db || !storage) {
+    const errorMessage = "Firebase server credentials are not configured correctly. Check environment variables and server logs.";
      return NextResponse.json({ success: false, error: errorMessage }, { status: 500 });
-  }
-   if (!db || !storage) {
-    return NextResponse.json({ success: false, error: "Firebase Admin SDK not initialized." }, { status: 500 });
   }
 
   try {
