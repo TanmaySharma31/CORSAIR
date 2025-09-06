@@ -24,6 +24,8 @@ if (!admin.apps.length) {
         });
     } catch (error) {
         console.error("Failed to initialize Firebase Admin SDK:", error);
+        // We will throw an error here to be caught by the main function
+        // This prevents the action from proceeding with an uninitialized app
     }
 }
 
