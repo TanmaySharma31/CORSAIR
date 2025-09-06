@@ -36,7 +36,6 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
-import { createReportAction } from '@/app/actions/create-report-action';
 
 const formSchema = z.object({
     eventType: z.string({ required_error: 'Please select an event type.' }),
@@ -120,15 +119,23 @@ export default function ReportIncident() {
         try {
             const photoDataUri = await fileToDataUri(values.photo);
 
-            const result = await createReportAction({
-                userId: user.uid,
-                eventType: values.eventType,
-                description: values.description,
-                location: values.location,
-                photoDataUri: photoDataUri,
+            const response = await fetch('/api/create-report', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    userId: user.uid,
+                    eventType: values.eventType,
+                    description: values.description,
+                    location: values.location,
+                    photoDataUri: photoDataUri,
+                }),
             });
 
-            if (result.success) {
+            const result = await response.json();
+
+            if (response.ok && result.success) {
                 toast({
                     title: 'Report Submitted',
                     description: 'Thank you for your contribution to community safety!',
@@ -138,8 +145,6 @@ export default function ReportIncident() {
             } else {
                  throw new Error(result.error || 'An unknown error occurred.');
             }
-
-
         } catch (error: any) {
             console.error('Report submission error:', error);
             toast({
