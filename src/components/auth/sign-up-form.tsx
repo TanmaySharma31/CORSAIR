@@ -105,28 +105,28 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
   }
 
   return (
-    <div className="bg-card h-full flex items-center justify-center p-6 md:p-0">
-      <div className="w-full max-w-sm">
+    <div className="bg-card h-full flex items-center justify-center p-4 sm:p-6 md:p-0">
+      <div className="w-full max-w-xs sm:max-w-sm">
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex flex-col justify-center h-full"
           >
-            <div className="space-y-4 text-center">
-              <h1 className="text-3xl font-bold font-headline text-foreground">Create Account</h1>
-              <div className="flex justify-center space-x-4">
-                <Button variant="outline" size="icon" aria-label="Sign up with Google">
-                  <GoogleIcon className="h-5 w-5" />
+            <div className="space-y-3 sm:space-y-4 text-center">
+              <h1 className="text-2xl sm:text-3xl font-bold font-headline text-foreground">Create Account</h1>
+              <div className="flex justify-center space-x-3 sm:space-x-4">
+                <Button variant="outline" size="icon" aria-label="Sign up with Google" className="h-9 w-9 sm:h-10 sm:w-10">
+                  <GoogleIcon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
-                <Button variant="outline" size="icon" aria-label="Sign up with GitHub">
-                  <Github className="h-5 w-5" />
+                <Button variant="outline" size="icon" aria-label="Sign up with GitHub" className="h-9 w-9 sm:h-10 sm:w-10">
+                  <Github className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
-                <Button variant="outline" size="icon" aria-label="Sign up with LinkedIn">
-                  <LinkedinIcon className="h-5 w-5" />
+                <Button variant="outline" size="icon" aria-label="Sign up with LinkedIn" className="h-9 w-9 sm:h-10 sm:w-10">
+                  <LinkedinIcon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </div>
-              <p className="text-sm text-muted-foreground">or use your email for registration</p>
-              <div className="space-y-4 text-left">
+              <p className="text-xs sm:text-sm text-muted-foreground">or use your email for registration</p>
+              <div className="space-y-3 sm:space-y-4 text-left">
                 <FormField
                   control={form.control}
                   name="name"
@@ -134,7 +134,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     <FormItem>
                       <FormLabel className="sr-only">Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="Name" {...field} disabled={loading} />
+                        <Input placeholder="Name" className="h-9 sm:h-10 text-sm" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -148,11 +148,11 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                       <FormLabel className="sr-only">Email</FormLabel>
                       <div className="relative">
                         <FormControl>
-                          <Input type="email" placeholder="Email" {...field} onBlur={handleEmailBlur} disabled={loading} />
+                          <Input type="email" placeholder="Email" className="h-9 sm:h-10 text-sm" {...field} onBlur={handleEmailBlur} disabled={loading} />
                         </FormControl>
                          {isPending && (
                           <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 animate-spin" />
                           </div>
                         )}
                       </div>
@@ -167,7 +167,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     <FormItem>
                       <FormLabel className="sr-only">Password</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Password" {...field} disabled={loading} />
+                        <Input type="password" placeholder="Password" className="h-9 sm:h-10 text-sm" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -177,8 +177,8 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                   control={form.control}
                   name="role"
                   render={({ field }) => (
-                    <FormItem className="space-y-3">
-                      <FormLabel>Select your role</FormLabel>
+                    <FormItem className="space-y-2 sm:space-y-3">
+                      <FormLabel className="text-sm">Select your role</FormLabel>
                       <FormControl>
                         <RadioGroup
                           onValueChange={field.onChange}
@@ -186,23 +186,23 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                           className="flex justify-around"
                           disabled={loading}
                         >
-                          <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormItem className="flex items-center space-x-1 sm:space-x-2 space-y-0">
                             <FormControl>
                               <RadioGroupItem value="citizen" id="citizen" />
                             </FormControl>
-                            <Label htmlFor="citizen" className="font-normal">Citizen</Label>
+                            <Label htmlFor="citizen" className="font-normal text-xs sm:text-sm">Citizen</Label>
                           </FormItem>
-                          <FormItem className="flex items-center space-x-2 space-y-0">
+                          <FormItem className="flex items-center space-x-1 sm:space-x-2 space-y-0">
                             <FormControl>
                               <RadioGroupItem value="official" id="official" />
                             </FormControl>
-                            <Label htmlFor="official" className="font-normal">Official</Label>
+                            <Label htmlFor="official" className="font-normal text-xs sm:text-sm">Official</Label>
                           </FormItem>
-                           <FormItem className="flex items-center space-x-2 space-y-0">
+                           <FormItem className="flex items-center space-x-1 sm:space-x-2 space-y-0">
                             <FormControl>
                               <RadioGroupItem value="analyst" id="analyst" />
                             </FormControl>
-                            <Label htmlFor="analyst" className="font-normal">Analyst</Label>
+                            <Label htmlFor="analyst" className="font-normal text-xs sm:text-sm">Analyst</Label>
                           </FormItem>
                         </RadioGroup>
                       </FormControl>
@@ -211,8 +211,8 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                   )}
                 />
               </div>
-              <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground" disabled={loading}>
-                 {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait</> : 'Sign Up'}
+              <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground h-9 sm:h-10 text-sm" disabled={loading}>
+                 {loading ? <><Loader2 className="mr-2 h-3 w-3 sm:h-4 sm:w-4 animate-spin" /> Please wait</> : 'Sign Up'}
               </Button>
             </div>
           </form>

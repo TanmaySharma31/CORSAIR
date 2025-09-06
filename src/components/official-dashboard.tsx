@@ -306,34 +306,34 @@ export default function OfficialDashboard() {
   return (
     <div className="space-y-6">
       {/* Stats Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold">{statusCounts.total}</div>
+          <CardContent className="p-3 sm:p-4">
+            <div className="text-xl sm:text-2xl font-bold">{statusCounts.total}</div>
             <p className="text-xs text-muted-foreground">Total Reports</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-blue-600">{statusCounts.pending}</div>
+          <CardContent className="p-3 sm:p-4">
+            <div className="text-xl sm:text-2xl font-bold text-blue-600">{statusCounts.pending}</div>
             <p className="text-xs text-muted-foreground">Pending</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-yellow-600">{statusCounts.reviewing}</div>
+          <CardContent className="p-3 sm:p-4">
+            <div className="text-xl sm:text-2xl font-bold text-yellow-600">{statusCounts.reviewing}</div>
             <p className="text-xs text-muted-foreground">Reviewing</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-green-600">{statusCounts.approved}</div>
+          <CardContent className="p-3 sm:p-4">
+            <div className="text-xl sm:text-2xl font-bold text-green-600">{statusCounts.approved}</div>
             <p className="text-xs text-muted-foreground">Approved</p>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-red-600">{statusCounts.rejected}</div>
+          <CardContent className="p-3 sm:p-4">
+            <div className="text-xl sm:text-2xl font-bold text-red-600">{statusCounts.rejected}</div>
             <p className="text-xs text-muted-foreground">Rejected</p>
           </CardContent>
         </Card>
@@ -342,10 +342,10 @@ export default function OfficialDashboard() {
       {/* Main Dashboard */}
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
             <div>
-              <CardTitle>Official Command Center</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg sm:text-xl">Official Command Center</CardTitle>
+              <CardDescription className="text-sm">
                 Review and manage all incoming coastal hazard reports.
               </CardDescription>
             </div>
@@ -354,6 +354,7 @@ export default function OfficialDashboard() {
               size="sm" 
               onClick={fetchReports}
               disabled={refreshing}
+              className="self-start sm:self-auto"
             >
               <RefreshCcw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
               Refresh
@@ -405,45 +406,45 @@ export default function OfficialDashboard() {
             <div className="space-y-4">
               {filteredReports.map((report) => (
                 <Card key={report.id} className="border-l-4 border-l-orange-500">
-                  <CardContent className="p-4">
-                    <div className="flex justify-between items-start mb-3">
+                  <CardContent className="p-3 sm:p-4">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-3 gap-2">
                       <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <h3 className="font-semibold text-lg capitalize">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+                          <h3 className="font-semibold text-base sm:text-lg capitalize">
                             {report.eventType?.replace(/_/g, ' ') || 'Unknown Event'}
                           </h3>
                           {getStatusBadge(report.status)}
                         </div>
-                        <div className="flex items-center text-sm text-gray-500 mb-2">
-                          <Calendar className="w-4 h-4 mr-1" />
+                        <div className="flex items-center text-xs sm:text-sm text-gray-500 mb-2">
+                          <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                           <span>{formatDate(report.createdAt)}</span>
                         </div>
-                        <div className="flex items-center gap-4 text-sm text-gray-600 mb-2">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600 mb-2">
                           <div className="flex items-center">
-                            <User className="w-4 h-4 mr-1" />
-                            <span>{report.userName || 'Unknown User'}</span>
+                            <User className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                            <span className="truncate">{report.userName || 'Unknown User'}</span>
                           </div>
                           <div className="flex items-center">
-                            <Mail className="w-4 h-4 mr-1" />
-                            <span>{report.userEmail || 'No email'}</span>
+                            <Mail className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                            <span className="truncate">{report.userEmail || 'No email'}</span>
                           </div>
                         </div>
                       </div>
                     </div>
                     
-                    <p className="text-gray-700 mb-3 leading-relaxed">
+                    <p className="text-gray-700 mb-3 leading-relaxed text-sm sm:text-base">
                       {report.description}
                     </p>
                     
-                    <div className="flex flex-wrap gap-4 text-sm text-gray-600 mb-4">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600 mb-4">
                       <div className="flex items-center">
-                        <MapPin className="w-4 h-4 mr-1" />
-                        <span>{formatLocation(report.location)}</span>
+                        <MapPin className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                        <span className="truncate">{formatLocation(report.location)}</span>
                       </div>
                       
                       {report.photoUrl && (
                         <div className="flex items-center">
-                          <Image className="w-4 h-4 mr-1" />
+                          <Image className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                           <a 
                             href={report.photoUrl} 
                             target="_blank" 
@@ -462,7 +463,7 @@ export default function OfficialDashboard() {
                         <img 
                           src={report.photoUrl} 
                           alt="Report evidence"
-                          className="w-full max-w-md h-48 object-cover rounded-lg border cursor-pointer hover:opacity-90 transition-opacity"
+                          className="w-full max-w-md h-32 sm:h-48 object-cover rounded-lg border cursor-pointer hover:opacity-90 transition-opacity"
                           loading="lazy"
                           onClick={() => window.open(report.photoUrl, '_blank')}
                         />
@@ -471,38 +472,38 @@ export default function OfficialDashboard() {
 
                     {/* Action Buttons */}
                     {report.status === 'new' && (
-                      <div className="flex gap-2 pt-2 border-t">
+                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-yellow-600 border-yellow-200 hover:bg-yellow-50"
+                          className="text-yellow-600 border-yellow-200 hover:bg-yellow-50 text-xs sm:text-sm"
                           onClick={() => handleStatusUpdate(report.id, 'under_review')}
                         >
-                          <Eye className="w-4 h-4 mr-1" />
+                          <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                           Mark as Reviewing
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-green-600 border-green-200 hover:bg-green-50"
+                          className="text-green-600 border-green-200 hover:bg-green-50 text-xs sm:text-sm"
                           onClick={() => {
                             setSelectedReport(report);
                             setActionType('approve');
                           }}
                         >
-                          <ThumbsUp className="w-4 h-4 mr-1" />
+                          <ThumbsUp className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                           Approve
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-red-600 border-red-200 hover:bg-red-50"
+                          className="text-red-600 border-red-200 hover:bg-red-50 text-xs sm:text-sm"
                           onClick={() => {
                             setSelectedReport(report);
                             setActionType('reject');
                           }}
                         >
-                          <ThumbsDown className="w-4 h-4 mr-1" />
+                          <ThumbsDown className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                           Reject
                         </Button>
                       </div>

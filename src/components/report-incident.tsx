@@ -177,24 +177,24 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                     </Button>
                 </DialogTrigger>
             )}
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Report an Incident</DialogTitle>
-                    <DialogDescription>
+                    <DialogTitle className="text-lg sm:text-xl">Report an Incident</DialogTitle>
+                    <DialogDescription className="text-sm">
                         Fill out the form below to report a hazard. Your submission is vital for community safety.
                     </DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3 sm:space-y-4">
                         <FormField
                             control={form.control}
                             name="eventType"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Event Type</FormLabel>
+                                    <FormLabel className="text-sm font-medium">Event Type</FormLabel>
                                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                                         <FormControl>
-                                            <SelectTrigger>
+                                            <SelectTrigger className="h-10">
                                                 <SelectValue placeholder="Select a hazard type" />
                                             </SelectTrigger>
                                         </FormControl>
@@ -217,9 +217,13 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                             name="description"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Description</FormLabel>
+                                    <FormLabel className="text-sm font-medium">Description</FormLabel>
                                     <FormControl>
-                                        <Textarea placeholder="Describe what you are observing..." {...field} />
+                                        <Textarea 
+                                            placeholder="Describe what you are observing..." 
+                                            className="min-h-[80px] text-sm" 
+                                            {...field} 
+                                        />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -232,11 +236,12 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                             // eslint-disable-next-line @typescript-eslint/no-unused-vars
                             render={({ field: { onChange, value, ...rest }}) => (
                                 <FormItem>
-                                    <FormLabel>Photo Evidence</FormLabel>
+                                    <FormLabel className="text-sm font-medium">Photo Evidence</FormLabel>
                                     <FormControl>
                                        <Input
                                             type="file"
                                             accept="image/*"
+                                            className="h-10 text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-gray-50"
                                             onChange={(e) => onChange(e.target.files ? e.target.files[0] : null)}
                                             {...rest}
                                         />
@@ -247,27 +252,27 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                         />
 
                         <FormItem>
-                             <FormLabel>Location</FormLabel>
+                             <FormLabel className="text-sm font-medium">Location</FormLabel>
                              <div className="flex items-center gap-2">
-                                <Button type="button" variant="outline" onClick={handleGetLocation} className="w-full">
-                                    <MapPin className="mr-2" />
+                                <Button type="button" variant="outline" onClick={handleGetLocation} className="w-full h-10 text-sm">
+                                    <MapPin className="w-4 h-4 mr-2" />
                                     Get Current Location
                                 </Button>
                              </div>
                               {form.formState.errors.location && (
-                                <p className="text-sm font-medium text-destructive">{form.formState.errors.location.message}</p>
+                                <p className="text-xs font-medium text-destructive">{form.formState.errors.location.message}</p>
                              )}
                         </FormItem>
 
 
-                        <DialogFooter>
+                        <DialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-0">
                             <DialogClose asChild>
-                                <Button type="button" variant="secondary" disabled={loading}>
+                                <Button type="button" variant="secondary" disabled={loading} className="text-sm h-10">
                                     Cancel
                                 </Button>
                             </DialogClose>
-                            <Button type="submit" disabled={loading} className="bg-green-600 hover:bg-green-700">
-                                {loading && <Loader2 className="mr-2 animate-spin" />}
+                            <Button type="submit" disabled={loading} className="bg-green-600 hover:bg-green-700 text-sm h-10">
+                                {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                                 Submit Report
                             </Button>
                         </DialogFooter>

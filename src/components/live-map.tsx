@@ -131,15 +131,15 @@ export default function LiveMap() {
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Live Map</CardTitle>
-            <CardDescription>Getting your location...</CardDescription>
+            <CardTitle className="text-lg sm:text-xl">Live Map</CardTitle>
+            <CardDescription className="text-sm">Getting your location...</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-96 bg-gray-50 rounded-lg flex items-center justify-center">
-              <div className="text-center">
-                <Loader2 className="h-12 w-12 mx-auto text-blue-500 mb-4 animate-spin" />
-                <p className="text-gray-600 mb-2">Locating you on the map...</p>
-                <p className="text-sm text-gray-500">This may take a few seconds</p>
+            <div className="h-64 sm:h-80 md:h-96 bg-gray-50 rounded-lg flex items-center justify-center">
+              <div className="text-center px-4">
+                <Loader2 className="h-8 w-8 sm:h-12 sm:w-12 mx-auto text-blue-500 mb-4 animate-spin" />
+                <p className="text-gray-600 mb-2 text-sm sm:text-base">Locating you on the map...</p>
+                <p className="text-xs sm:text-sm text-gray-500">This may take a few seconds</p>
               </div>
             </div>
           </CardContent>
@@ -152,12 +152,12 @@ export default function LiveMap() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Live Map</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-lg sm:text-xl">Live Map</CardTitle>
+          <CardDescription className="text-sm">
             {locationError ? (
               <span className="flex items-center gap-2 text-amber-600">
-                <AlertCircle className="h-4 w-4" />
-                {locationError} Showing default location.
+                <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="text-xs sm:text-sm">{locationError} Showing default location.</span>
               </span>
             ) : (
               'Real-time view of coastal hazard reports in your area.'
@@ -167,14 +167,14 @@ export default function LiveMap() {
         <CardContent>
           <div 
             ref={mapRef} 
-            className="w-full h-96 rounded-lg border"
-            style={{ minHeight: '400px' }}
+            className="w-full h-64 sm:h-80 md:h-96 rounded-lg border"
+            style={{ minHeight: '256px' }}
           />
           {userLocation && (
-            <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-              <div className="flex items-center gap-2 text-sm">
-                <MapPin className="h-4 w-4 text-blue-600" />
-                <span className="text-blue-800">
+            <div className="mt-3 sm:mt-4 p-2 sm:p-3 bg-blue-50 rounded-lg">
+              <div className="flex items-center gap-2 text-xs sm:text-sm">
+                <MapPin className="h-3 w-3 sm:h-4 sm:w-4 text-blue-600 flex-shrink-0" />
+                <span className="text-blue-800 break-all sm:break-normal">
                   Map centered on your location: {userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)}
                 </span>
               </div>

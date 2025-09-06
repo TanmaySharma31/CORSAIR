@@ -82,28 +82,28 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
   }
 
   return (
-    <div className="bg-card h-full flex items-center justify-center p-6 md:p-0">
-      <div className="w-full max-w-sm">
+    <div className="bg-card h-full flex items-center justify-center p-4 sm:p-6 md:p-0">
+      <div className="w-full max-w-xs sm:max-w-sm">
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex flex-col justify-center h-full"
           >
-            <div className="space-y-6 text-center">
-              <h1 className="text-3xl font-bold font-headline text-foreground">Sign In</h1>
-              <div className="flex justify-center space-x-4">
-                <Button variant="outline" size="icon" aria-label="Sign in with Google">
-                  <GoogleIcon className="h-5 w-5" />
+            <div className="space-y-4 sm:space-y-6 text-center">
+              <h1 className="text-2xl sm:text-3xl font-bold font-headline text-foreground">Sign In</h1>
+              <div className="flex justify-center space-x-3 sm:space-x-4">
+                <Button variant="outline" size="icon" aria-label="Sign in with Google" className="h-9 w-9 sm:h-10 sm:w-10">
+                  <GoogleIcon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
-                <Button variant="outline" size="icon" aria-label="Sign in with GitHub">
-                  <Github className="h-5 w-5" />
+                <Button variant="outline" size="icon" aria-label="Sign in with GitHub" className="h-9 w-9 sm:h-10 sm:w-10">
+                  <Github className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
-                <Button variant="outline" size="icon" aria-label="Sign in with LinkedIn">
-                  <LinkedinIcon className="h-5 w-5" />
+                <Button variant="outline" size="icon" aria-label="Sign in with LinkedIn" className="h-9 w-9 sm:h-10 sm:w-10">
+                  <LinkedinIcon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </div>
-              <p className="text-sm text-muted-foreground">or use your email for login</p>
-              <div className="space-y-4 text-left">
+              <p className="text-xs sm:text-sm text-muted-foreground">or use your email for login</p>
+              <div className="space-y-3 sm:space-y-4 text-left">
                 <FormField
                   control={form.control}
                   name="email"
@@ -111,7 +111,7 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
                     <FormItem>
                       <FormLabel className="sr-only">Email</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="Email" {...field} disabled={loading} />
+                        <Input type="email" placeholder="Email" className="h-9 sm:h-10 text-sm" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -124,7 +124,7 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
                     <FormItem>
                       <FormLabel className="sr-only">Password</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Password" {...field} disabled={loading} />
+                        <Input type="password" placeholder="Password" className="h-9 sm:h-10 text-sm" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -137,8 +137,8 @@ export function SignInForm({ onLoginSuccess }: SignInFormProps) {
               >
                 Forgot your password?
               </Button>
-              <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground" disabled={loading}>
-                {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing In...</> : 'Sign In'}
+              <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground h-9 sm:h-10 text-sm" disabled={loading}>
+                {loading ? <><Loader2 className="mr-2 h-3 w-3 sm:h-4 sm:w-4 animate-spin" /> Signing In...</> : 'Sign In'}
               </Button>
             </div>
           </form>

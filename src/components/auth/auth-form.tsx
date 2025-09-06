@@ -17,7 +17,7 @@ export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
 
   return (
     <div
-      className={`bg-card rounded-2xl shadow-2xl relative overflow-hidden w-full max-w-sm md:max-w-4xl min-h-[640px] md:min-h-[550px] ${
+      className={`bg-card rounded-xl sm:rounded-2xl shadow-xl sm:shadow-2xl relative overflow-hidden w-full max-w-sm sm:max-w-sm md:max-w-4xl min-h-[500px] sm:min-h-[640px] md:min-h-[550px] ${
         isSignUp ? 'right-panel-active' : ''
       }`}
     >
@@ -57,18 +57,18 @@ export function AuthForm({ onLoginSuccess, onSignUpSuccess }: AuthFormProps) {
           </div>
         </div>
       </div>
-       <div className="mt-4 text-center md:hidden p-4">
+       <div className="mt-3 sm:mt-4 text-center md:hidden p-3 sm:p-4">
           {isSignUp ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Already have an account?{' '}
-              <Button variant="link" className="p-0 h-auto" onClick={() => setIsSignUp(false)}>
+              <Button variant="link" className="p-0 h-auto text-xs sm:text-sm" onClick={() => setIsSignUp(false)}>
                 Sign In
               </Button>
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Don&apos;t have an account?{' '}
-               <Button variant="link" className="p-0 h-auto" onClick={() => setIsSignUp(true)}>
+               <Button variant="link" className="p-0 h-auto text-xs sm:text-sm" onClick={() => setIsSignUp(true)}>
                 Sign Up
               </Button>
             </p>

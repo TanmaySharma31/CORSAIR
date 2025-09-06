@@ -89,37 +89,37 @@ function Dashboard() {
   };
   
   const CitizenDashboard = () => (
-    <div className="p-8">
+    <div className="p-4 sm:p-6 lg:p-8">
         <CommunityFeed />
     </div>
   );
 
   const LiveMapView = () => (
-    <div className="p-8">
+    <div className="p-4 sm:p-6 lg:p-8">
         <LiveMap />
     </div>
   );
 
   const MyReportsView = () => (
-    <div className="p-8">
+    <div className="p-4 sm:p-6 lg:p-8">
         <MyReports />
     </div>
   );
 
   const OfficialDashboardView = () => (
-     <div className="p-8">
+     <div className="p-4 sm:p-6 lg:p-8">
         <OfficialDashboard />
     </div>
   );
 
   const OfficialSocialMediaView = () => (
-    <div className="p-8">
+    <div className="p-4 sm:p-6 lg:p-8">
         <OfficialSocialMediaFeed />
     </div>
   );
 
   const AnalystDashboard = () => (
-     <div className="p-8">
+     <div className="p-4 sm:p-6 lg:p-8">
         <Card>
             <CardHeader>
                 <CardTitle>Analytics Dashboard</CardTitle>
@@ -134,14 +134,14 @@ function Dashboard() {
   );
 
   const AuthStatusCheck = () => (
-     <div className="p-8 pt-0">
+     <div className="p-4 sm:p-6 lg:p-8 pt-0">
         <Card>
             <CardHeader>
                 <CardTitle>Authentication Status</CardTitle>
                 <CardDescription>This box checks the live Firebase Auth state and user data from Firestore.</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                     <p className="font-semibold">Live Auth Status:</p>
                     {loading ? (
                         <p>Checking...</p>
@@ -155,11 +155,11 @@ function Dashboard() {
                      {loading ? (
                         <p>Checking...</p>
                     ) : (
-                        <p>{currentUser?.email || 'N/A'}</p>
+                        <p className="break-all">{currentUser?.email || 'N/A'}</p>
                      )}
                     
                      <p className="font-semibold">Name from DB:</p>
-                     <p>{userData?.name || 'Loading...'}</p>
+                     <p className="break-words">{userData?.name || 'Loading...'}</p>
 
                      <p className="font-semibold">Role from DB:</p>
                      <p>{userData?.role || 'Loading...'}</p>
@@ -310,10 +310,10 @@ function Dashboard() {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="flex h-12 items-center justify-between border-b bg-background px-4">
+        <header className="flex h-12 sm:h-14 items-center justify-between border-b bg-background px-3 sm:px-4">
           <div className="flex items-center gap-2">
-            <SidebarTrigger className="md:hidden" />
-            <h2 className="text-lg font-semibold">
+            <SidebarTrigger className="lg:hidden" />
+            <h2 className="text-sm sm:text-base lg:text-lg font-semibold truncate">
              Welcome, {userData?.name || 'User'}!
             </h2>
           </div>

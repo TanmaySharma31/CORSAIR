@@ -21,10 +21,10 @@ export default function CommunityFeed() {
         <div className="space-y-6">
             <Card>
                 <CardHeader>
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
-                            <CardTitle>Community Feed</CardTitle>
-                            <CardDescription>
+                            <CardTitle className="text-lg sm:text-xl">Community Feed</CardTitle>
+                            <CardDescription className="text-sm">
                                 Stay updated with latest reports and social media activity about coastal hazards in your area.
                             </CardDescription>
                         </div>
@@ -33,35 +33,35 @@ export default function CommunityFeed() {
                             size="sm"
                             onClick={handleRefresh}
                             disabled={loading}
-                            className="flex items-center gap-2"
+                            className="flex items-center gap-2 self-start sm:self-auto"
                         >
-                            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                            Refresh
+                            <RefreshCw className={`h-3 w-3 sm:h-4 sm:w-4 ${loading ? 'animate-spin' : ''}`} />
+                            <span className="text-xs sm:text-sm">Refresh</span>
                         </Button>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="reports">Citizen Reports</TabsTrigger>
-                            <TabsTrigger value="social">Social Media</TabsTrigger>
+                        <TabsList className="grid w-full grid-cols-2 h-9">
+                            <TabsTrigger value="reports" className="text-xs sm:text-sm">Citizen Reports</TabsTrigger>
+                            <TabsTrigger value="social" className="text-xs sm:text-sm">Social Media</TabsTrigger>
                         </TabsList>
                         
-                        <TabsContent value="reports" className="space-y-4 mt-6">
-                            <div className="text-center py-12">
-                                <AlertTriangle className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                                <h3 className="text-lg font-medium text-gray-900 mb-2">No Reports Yet</h3>
-                                <p className="text-gray-600">
+                        <TabsContent value="reports" className="space-y-4 mt-4 sm:mt-6">
+                            <div className="text-center py-8 sm:py-12">
+                                <AlertTriangle className="h-8 w-8 sm:h-12 sm:w-12 mx-auto text-gray-400 mb-4" />
+                                <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">No Reports Yet</h3>
+                                <p className="text-gray-600 text-sm sm:text-base px-4">
                                     Citizen reports will appear here when submitted.
                                 </p>
                             </div>
                         </TabsContent>
                         
-                        <TabsContent value="social" className="space-y-4 mt-6">
-                            <div className="text-center py-12">
-                                <MessageCircle className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                                <h3 className="text-lg font-medium text-gray-900 mb-2">No Social Media Activity</h3>
-                                <p className="text-gray-600">
+                        <TabsContent value="social" className="space-y-4 mt-4 sm:mt-6">
+                            <div className="text-center py-8 sm:py-12">
+                                <MessageCircle className="h-8 w-8 sm:h-12 sm:w-12 mx-auto text-gray-400 mb-4" />
+                                <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">No Social Media Activity</h3>
+                                <p className="text-gray-600 text-sm sm:text-base px-4">
                                     Social media posts about coastal hazards will appear here.
                                 </p>
                             </div>

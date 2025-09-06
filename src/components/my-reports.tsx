@@ -198,10 +198,10 @@ export default function MyReports() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
             <div>
-              <CardTitle>My Reports</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg sm:text-xl">My Reports</CardTitle>
+              <CardDescription className="text-sm">
                 Track the status of all your submitted coastal hazard reports.
               </CardDescription>
             </div>
@@ -210,6 +210,7 @@ export default function MyReports() {
               size="sm" 
               onClick={fetchReports}
               disabled={refreshing}
+              className="self-start sm:self-auto"
             >
               <RefreshCcw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
               Refresh
@@ -229,7 +230,7 @@ export default function MyReports() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
               {reports.map((report) => (
                 <Card key={report.id} className="border-l-4 border-l-blue-500 h-fit overflow-hidden">
                   {report.photoUrl && (
@@ -237,23 +238,23 @@ export default function MyReports() {
                       <img 
                         src={report.photoUrl} 
                         alt="Report evidence"
-                        className="w-full h-56 object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                        className="w-full h-48 sm:h-56 object-cover cursor-pointer hover:opacity-90 transition-opacity"
                         loading="lazy"
                         onClick={() => window.open(report.photoUrl, '_blank')}
                       />
-                      <div className="absolute top-3 right-3">
+                      <div className="absolute top-2 sm:top-3 right-2 sm:right-3">
                         {getStatusBadge(report.status)}
                       </div>
                     </div>
                   )}
-                  <CardContent className="p-4">
+                  <CardContent className="p-3 sm:p-4">
                     <div className={`flex justify-between items-start ${report.photoUrl ? 'mb-2' : 'mb-3'}`}>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-lg capitalize mb-1 truncate">
+                        <h3 className="font-semibold text-base sm:text-lg capitalize mb-1 truncate">
                           {report.eventType?.replace(/_/g, ' ') || 'Unknown Event'}
                         </h3>
-                        <div className="flex items-center text-sm text-gray-500 mb-2">
-                          <Calendar className="w-4 h-4 mr-1 flex-shrink-0" />
+                        <div className="flex items-center text-xs sm:text-sm text-gray-500 mb-2">
+                          <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-1 flex-shrink-0" />
                           <span className="truncate">{formatDate(report.createdAt)}</span>
                         </div>
                       </div>
@@ -264,19 +265,19 @@ export default function MyReports() {
                       )}
                     </div>
                     
-                    <p className="text-gray-700 mb-3 leading-relaxed text-sm line-clamp-3">
+                    <p className="text-gray-700 mb-3 leading-relaxed text-xs sm:text-sm line-clamp-3">
                       {report.description}
                     </p>
                     
-                    <div className="space-y-2 text-sm text-gray-600">
+                    <div className="space-y-2 text-xs sm:text-sm text-gray-600">
                       <div className="flex items-center">
-                        <MapPin className="w-4 h-4 mr-1 flex-shrink-0" />
+                        <MapPin className="w-3 h-3 sm:w-4 sm:h-4 mr-1 flex-shrink-0" />
                         <span className="truncate">{formatLocation(report.location)}</span>
                       </div>
                       
                       {report.photoUrl && (
                         <div className="flex items-center">
-                          <Image className="w-4 h-4 mr-1 flex-shrink-0" />
+                          <Image className="w-3 h-3 sm:w-4 sm:h-4 mr-1 flex-shrink-0" />
                           <a 
                             href={report.photoUrl} 
                             target="_blank" 
