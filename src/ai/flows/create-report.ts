@@ -12,25 +12,9 @@ import { z } from 'genkit';
 import { getStorage, ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { v4 as uuidv4 } from 'uuid';
-import { getApps, initializeApp, FirebaseApp } from 'firebase/app';
+import { app } from '@/ai/genkit'; // Import the initialized app
 
-// Initialize Firebase
-const firebaseConfig = {
-  projectId: 'auth-swapper',
-  appId: '1:51956206240:web:a58a127864ff743c4317c5',
-  storageBucket: 'auth-swapper.appspot.com',
-  apiKey: 'AIzaSyBKDCz78kJ5nDcfCW9JGxlCs6yC4ieT7M8',
-  authDomain: 'auth-swapper.firebaseapp.com',
-  messagingSenderId: '51956206240',
-};
-
-let app: FirebaseApp;
-if (!getApps().length) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApps()[0];
-}
-
+// Get Firestore and Storage instances from the centralized app
 const db = getFirestore(app);
 const storage = getStorage(app);
 

@@ -10,25 +10,11 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import { getApps, initializeApp, FirebaseApp } from "firebase/app";
+import {z} from 'zod';
 import { getAuth, fetchSignInMethodsForEmail } from "firebase/auth";
+import { app } from '@/ai/genkit'; // Import the initialized app
 
-const firebaseConfig = {
-  projectId: 'auth-swapper',
-  appId: '1:51956206240:web:a58a127864ff743c4317c5',
-  storageBucket: 'auth-swapper.appspot.com',
-  apiKey: 'AIzaSyBKDCz78kJ5nDcfCW9JGxlCs6yC4ieT7M8',
-  authDomain: 'auth-swapper.firebaseapp.com',
-  messagingSenderId: '51956206240',
-};
-
-let app: FirebaseApp;
-if (!getApps().length) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApps()[0];
-}
+// Get Auth instance from the centralized app
 const auth = getAuth(app);
 
 
