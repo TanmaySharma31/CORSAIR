@@ -20,6 +20,8 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import FloatingReportButton from '@/components/floating-report-button';
+import SOSEmergencyButton from '@/components/sos-emergency-button-new';
+import NotificationSystem from '@/components/notification-system';
 import CommunityFeed from '@/components/community-feed';
 import LiveMap from '@/components/live-map';
 import MyReports from '@/components/my-reports';
@@ -331,13 +333,22 @@ function Dashboard() {
              <TranslatedText text="Welcome" />, {userData?.name || 'User'}!
             </h2>
           </div>
-          <LanguageSelector variant="button" />
+          <div className="flex items-center gap-2">
+            {/* Notification System for Analysts and Officials */}
+            {(userData?.role === 'analyst' || userData?.role === 'official') && (
+              <NotificationSystem userRole={userData?.role} />
+            )}
+            <LanguageSelector variant="button" />
+          </div>
         </header>
         {renderRoleSpecificContent()}
         <AuthStatusCheck />
         
         {/* Floating Report Button - only show for citizens */}
         {userData?.role === 'citizen' && <FloatingReportButton />}
+        
+        {/* SOS Emergency Button - only show for citizens */}
+        {userData?.role === 'citizen' && <SOSEmergencyButton />}
       </SidebarInset>
     </SidebarProvider>
   );

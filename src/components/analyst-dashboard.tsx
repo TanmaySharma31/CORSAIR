@@ -66,6 +66,9 @@ export default function AnalystDashboard() {
   const [alertFilter, setAlertFilter] = useState('all');
   const [selectedReport, setSelectedReport] = useState<ApprovedReport | null>(null);
   const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
+  const [isSeverityEditOpen, setIsSeverityEditOpen] = useState(false);
+  const [editingSeverityFor, setEditingSeverityFor] = useState<string | null>(null);
+  const [newSeverity, setNewSeverity] = useState<'low' | 'medium' | 'high' | 'critical'>('medium');
   const [alertForm, setAlertForm] = useState({
     alertType: 'warning' as 'warning' | 'evacuation' | 'advisory',
     severity: 'medium' as 'low' | 'medium' | 'high' | 'critical',
@@ -97,8 +100,10 @@ export default function AnalystDashboard() {
         
         snapshot.forEach((doc) => {
           const data = doc.data();
-          // Only include reports that have photos
-          if (data.photoUrl) {
+          console.log('Analyst Dashboard: Processing report:', doc.id, data);
+          
+          // Only include reports that have photos and valid data
+          if (doc.id && data && data.photoUrl && data.location) {
             fetchedReports.push({
               id: doc.id,
               eventType: data.eventType || 'unknown',
@@ -114,6 +119,8 @@ export default function AnalystDashboard() {
               alertIssuedAt: data.alertIssuedAt,
               alertIssuedBy: data.alertIssuedBy
             });
+          } else {
+            console.warn('Analyst Dashboard: Skipping invalid report:', doc.id, data);
           }
         });
         
@@ -190,6 +197,11 @@ export default function AnalystDashboard() {
   };
 
   const openAlertDialog = (report: ApprovedReport) => {
+    if (!report?.id || !report?.location) {
+      console.error('Invalid report data for alert dialog');
+      return;
+    }
+    
     setSelectedReport(report);
     setAlertForm({
       alertType: 'warning',
@@ -220,11 +232,13 @@ export default function AnalystDashboard() {
       await addDoc(collection(db, 'alerts'), alertData);
 
       // Update report to mark alert as issued
-      await updateDoc(doc(db, 'reports', selectedReport.id), {
-        alertIssued: true,
-        alertIssuedAt: Timestamp.now(),
-        alertIssuedBy: currentUser.email
-      });
+      if (selectedReport?.id) {
+        await updateDoc(doc(db, 'reports', selectedReport.id), {
+          alertIssued: true,
+          alertIssuedAt: Timestamp.now(),
+          alertIssuedBy: currentUser.email
+        });
+      }
 
       setIsAlertDialogOpen(false);
       setSelectedReport(null);
@@ -232,6 +246,37 @@ export default function AnalystDashboard() {
       console.error('Error issuing alert:', error);
     } finally {
       setIssuingAlert(false);
+    }
+  };
+
+  const openSeverityEdit = (report: ApprovedReport) => {
+    if (!report?.id) {
+      console.error('Invalid report data for severity edit');
+      return;
+    }
+    
+    setEditingSeverityFor(report.id);
+    setNewSeverity(report.severity || 'medium');
+    setIsSeverityEditOpen(true);
+  };
+
+  const updateSeverity = async () => {
+    if (!editingSeverityFor || !editingSeverityFor.trim()) {
+      console.error('No report ID provided for severity update');
+      return;
+    }
+
+    try {
+      await updateDoc(doc(db, 'reports', editingSeverityFor), {
+        severity: newSeverity,
+        severityUpdatedAt: Timestamp.now(),
+        severityUpdatedBy: currentUser?.email || 'Unknown Analyst'
+      });
+
+      setIsSeverityEditOpen(false);
+      setEditingSeverityFor(null);
+    } catch (error) {
+      console.error('Error updating severity:', error);
     }
   };
 
@@ -376,7 +421,17 @@ export default function AnalystDashboard() {
                               <h3 className="font-semibold text-lg capitalize">
                                 <TranslatedText text={report.eventType?.replace(/-/g, ' ').replace(/_/g, ' ') || 'Unknown Event'} />
                               </h3>
-                              {getSeverityBadge(report.severity || 'medium')}
+                              <div className="flex items-center gap-2">
+                                {getSeverityBadge(report.severity || 'medium')}
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openSeverityEdit(report)}
+                                  className="h-6 px-2 text-xs"
+                                >
+                                  <TranslatedText text="Edit" />
+                                </Button>
+                              </div>
                               {report.alertIssued && (
                                 <Badge className="bg-red-100 text-red-800 border-red-200">
                                   <Siren className="w-3 h-3 mr-1" />
@@ -534,6 +589,77 @@ export default function AnalystDashboard() {
                   <TranslatedText text="Issue Alert" />
                 </>
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Severity Edit Dialog */}
+      <Dialog open={isSeverityEditOpen} onOpenChange={setIsSeverityEditOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              <TranslatedText text="Edit Severity Level" />
+            </DialogTitle>
+            <DialogDescription>
+              <TranslatedText text="Adjust the severity level based on your analysis of the coastal hazard." />
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">
+                <TranslatedText text="Severity Level" />
+              </label>
+              <Select value={newSeverity} onValueChange={(value: 'low' | 'medium' | 'high' | 'critical') => setNewSeverity(value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                      <TranslatedText text="Low" />
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="medium">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-yellow-500"></div>
+                      <TranslatedText text="Medium" />
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="high">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                      <TranslatedText text="High" />
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="critical">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                      <TranslatedText text="Critical" />
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="text-xs text-gray-600 bg-gray-50 p-3 rounded">
+              <div className="space-y-1">
+                <div><strong><TranslatedText text="Critical" />:</strong> <TranslatedText text="Tsunami, Storm Surge - Immediate danger" /></div>
+                <div><strong><TranslatedText text="High" />:</strong> <TranslatedText text="Coastal Flooding, High Waves - Urgent attention" /></div>
+                <div><strong><TranslatedText text="Medium" />:</strong> <TranslatedText text="High Tide, Unusual Tides - Monitoring required" /></div>
+                <div><strong><TranslatedText text="Low" />:</strong> <TranslatedText text="Minor incidents - Informational" /></div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsSeverityEditOpen(false)}>
+              <TranslatedText text="Cancel" />
+            </Button>
+            <Button onClick={updateSeverity} className="bg-blue-600 hover:bg-blue-700">
+              <TranslatedText text="Update Severity" />
             </Button>
           </DialogFooter>
         </DialogContent>

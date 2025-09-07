@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { spawn } from 'child_process';
 import path from 'path';
 
-export async function POST(request: NextRequest) {
+export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const { keywords } = await request.json();
     
@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     // Prepare arguments
     const args = keywords ? [keywords.join(',')] : [];
     
-    return new Promise((resolve) => {
+    return new Promise<NextResponse>((resolve) => {
       const pythonProcess = spawn('python', [pythonScriptPath, ...args]);
       
       let output = '';
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(): Promise<NextResponse> {
   return NextResponse.json({
     message: 'Social Media Monitor API',
     endpoints: {
