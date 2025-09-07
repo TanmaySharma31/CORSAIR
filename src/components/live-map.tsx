@@ -25,10 +25,16 @@ interface ApprovedReport {
   reporterName?: string;
 }
 
-export default function LiveMap() {
+interface LiveMapProps {
+  alertLocation?: { lat: number; lng: number; radius: number } | null;
+}
+
+export default function LiveMap({ alertLocation }: LiveMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
   const approvedMarkersRef = useRef<any>(null);
+  const alertMarkerRef = useRef<any>(null);
+  const alertCircleRef = useRef<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
@@ -179,6 +185,78 @@ export default function LiveMap() {
       }
     };
   }, [userLocation]);
+
+  // Handle alert location display
+  useEffect(() => {
+    if (!mapInstance.current || !window.L) return;
+
+    // Clear existing alert markers and circles
+    if (alertMarkerRef.current) {
+      alertMarkerRef.current.remove();
+      alertMarkerRef.current = null;
+    }
+    if (alertCircleRef.current) {
+      alertCircleRef.current.remove();
+      alertCircleRef.current = null;
+    }
+
+    if (alertLocation) {
+      // Create red alert marker icon
+      const alertIcon = L.divIcon({
+        html: `
+          <div style="
+            background-color: #DC2626; 
+            width: 24px; 
+            height: 24px; 
+            border-radius: 50%; 
+            border: 4px solid white; 
+            box-shadow: 0 4px 8px rgba(220, 38, 38, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            animation: pulse 2s infinite;
+          ">!</div>
+          <style>
+            @keyframes pulse {
+              0% { transform: scale(1); }
+              50% { transform: scale(1.2); }
+              100% { transform: scale(1); }
+            }
+          </style>
+        `,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        className: 'custom-alert-marker'
+      });
+
+      // Add alert marker
+      alertMarkerRef.current = L.marker([alertLocation.lat, alertLocation.lng], { icon: alertIcon })
+        .addTo(mapInstance.current)
+        .bindPopup(`
+          <div style="font-weight: bold; color: #DC2626;">
+            🚨 Emergency Alert Location<br>
+            <small>Radius: ${(alertLocation.radius / 1000).toFixed(1)}km</small>
+          </div>
+        `)
+        .openPopup();
+
+      // Add radius circle
+      alertCircleRef.current = L.circle([alertLocation.lat, alertLocation.lng], {
+        color: '#DC2626',
+        fillColor: '#FCA5A5',
+        fillOpacity: 0.2,
+        radius: alertLocation.radius,
+        weight: 3,
+        dashArray: '10, 10'
+      }).addTo(mapInstance.current);
+
+      // Center map on alert location
+      mapInstance.current.setView([alertLocation.lat, alertLocation.lng], 13);
+    }
+  }, [alertLocation]);
 
   // Update approved reports markers
   useEffect(() => {

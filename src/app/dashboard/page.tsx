@@ -22,6 +22,7 @@ import {
 import FloatingReportButton from '@/components/floating-report-button';
 import SOSEmergencyButton from '@/components/sos-emergency-button-new';
 import NotificationSystem from '@/components/notification-system';
+import EmergencyAlertSystem from '@/components/emergency-alert-system';
 import CommunityFeed from '@/components/community-feed';
 import LiveMap from '@/components/live-map';
 import MyReports from '@/components/my-reports';
@@ -46,6 +47,7 @@ function Dashboard() {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState<string>('dashboard');
+  const [alertLocation, setAlertLocation] = useState<{ lat: number; lng: number; radius: number } | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -92,6 +94,11 @@ function Dashboard() {
       router.replace('/');
     }
   };
+
+  const handleAlertMapView = (location: { lat: number; lng: number; radius: number }) => {
+    setAlertLocation(location);
+    setActiveView('map');
+  };
   
   const CitizenDashboard = () => (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -101,7 +108,7 @@ function Dashboard() {
 
   const LiveMapView = () => (
     <div className="p-4 sm:p-6 lg:p-8">
-        <LiveMap />
+        <LiveMap alertLocation={alertLocation} />
     </div>
   );
 
@@ -349,6 +356,9 @@ function Dashboard() {
         
         {/* SOS Emergency Button - only show for citizens */}
         {userData?.role === 'citizen' && <SOSEmergencyButton />}
+        
+        {/* Emergency Alert System - show for all users */}
+        <EmergencyAlertSystem userRole={userData?.role} onMapView={handleAlertMapView} />
       </SidebarInset>
     </SidebarProvider>
   );

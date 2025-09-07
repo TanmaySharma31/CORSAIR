@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 import { auth, db } from '@/lib/firebase';
-import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, Timestamp } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, Timestamp, addDoc } from 'firebase/firestore';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 
 interface Notification {
@@ -45,9 +45,20 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
 
   // Fetch notifications for analysts and officials
   useEffect(() => {
+    console.log('🔔 NotificationSystem useEffect triggered');
+    console.log('Current user:', currentUser?.email);
+    console.log('User role:', userRole);
+    
     if (!currentUser || !userRole || !['analyst', 'official'].includes(userRole)) {
+      console.log('❌ Conditions not met for notifications:', {
+        hasUser: !!currentUser,
+        role: userRole,
+        isValidRole: userRole && ['analyst', 'official'].includes(userRole)
+      });
       return;
     }
+
+    console.log('✅ Setting up notification listener for role:', userRole);
 
     const notificationsRef = collection(db, 'notifications');
     const q = query(
@@ -57,11 +68,13 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
+      console.log('📨 Notification snapshot received, docs:', snapshot.docs.length);
       const fetchedNotifications: Notification[] = [];
       let unreadCounter = 0;
 
       snapshot.forEach((doc) => {
         const data = doc.data();
+        console.log('📋 Notification doc:', doc.id, data);
         const notification: Notification = {
           id: doc.id,
           type: data.type || 'GENERAL',
@@ -79,8 +92,21 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
         if (!notification.read) unreadCounter++;
       });
 
+      console.log('🔢 Setting notifications:', fetchedNotifications.length, 'unread:', unreadCounter);
       setNotifications(fetchedNotifications);
       setUnreadCount(unreadCounter);
+    }, (error) => {
+      console.log('❌ Notification query error:', error.message);
+      console.log('Error code:', error.code);
+      // Gracefully handle the index building error
+      if (error.code === 'failed-precondition') {
+        console.log('🔄 Firestore index is still building. Notifications will load once complete.');
+        // Set empty notifications for now
+        setNotifications([]);
+        setUnreadCount(0);
+      } else {
+        console.error('Unexpected notification query error:', error);
+      }
     });
 
     return () => unsubscribe();
@@ -126,12 +152,46 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
   };
 
   if (!userRole || !['analyst', 'official'].includes(userRole)) {
+    console.log('🚫 NotificationSystem not rendering - invalid role:', userRole);
     return null;
   }
 
+  console.log('🎯 NotificationSystem rendering with:', {
+    userRole,
+    currentUser: currentUser?.email,
+    notificationsCount: notifications.length,
+    unreadCount
+  });
+
   return (
     <>
-      {/* Notification Bell Button */}
+                  {/* Notification Bell Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                // Test button to create a notification
+                try {
+                  await addDoc(collection(db, 'notifications'), {
+                    type: 'TEST_ALERT',
+                    title: 'Test Notification',
+                    message: 'This is a test notification to verify the system is working.',
+                    targetRoles: [userRole],
+                    priority: 'MEDIUM',
+                    timestamp: Timestamp.now(),
+                    read: false
+                  });
+                  console.log('✅ Test notification created');
+                } catch (error) {
+                  console.error('❌ Error creating test notification:', error);
+                }
+              }}
+              className="mr-2 bg-green-600 text-white hover:bg-green-700"
+            >
+              Test
+            </Button>
+            
+            {/* Notification Bell Button */}
       <div className="relative">
         <Button
           variant="outline"

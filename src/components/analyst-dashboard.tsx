@@ -231,6 +231,22 @@ export default function AnalystDashboard() {
 
       await addDoc(collection(db, 'alerts'), alertData);
 
+      // Create emergency alert for location-based notifications (15km radius)
+      const emergencyAlertData = {
+        id: `emergency_${Date.now()}`,
+        title: `${alertForm.alertType} Alert`,
+        message: alertForm.message,
+        severity: alertForm.severity,
+        location: selectedReport.location,
+        radius: Math.max(alertForm.radius, 15000), // At least 15km or user-specified radius
+        issuedBy: currentUser.email || 'Unknown Analyst',
+        issuedAt: Timestamp.now(),
+        active: true,
+        dismissedBy: [] // Array to track which users have dismissed this alert
+      };
+
+      await addDoc(collection(db, 'emergencyAlerts'), emergencyAlertData);
+
       // Update report to mark alert as issued
       if (selectedReport?.id) {
         await updateDoc(doc(db, 'reports', selectedReport.id), {
