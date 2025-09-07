@@ -9,6 +9,7 @@ import { auth, db } from '@/lib/firebase';
 import { collection, query, where, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 
 interface Report {
   id: string;
@@ -251,7 +252,7 @@ export default function MyReports() {
                     <div className={`flex justify-between items-start ${report.photoUrl ? 'mb-2' : 'mb-3'}`}>
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-base sm:text-lg capitalize mb-1 truncate">
-                          {report.eventType?.replace(/_/g, ' ') || 'Unknown Event'}
+                          <TranslatedText text={report.eventType?.replace(/-/g, ' ').replace(/_/g, ' ') || 'Unknown Event'} />
                         </h3>
                         <div className="flex items-center text-xs sm:text-sm text-gray-500 mb-2">
                           <Calendar className="w-3 h-3 sm:w-4 sm:h-4 mr-1 flex-shrink-0" />

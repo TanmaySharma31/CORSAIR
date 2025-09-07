@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 import { 
   RefreshCcw, 
   MapPin, 
@@ -415,7 +416,7 @@ export default function OfficialDashboard() {
                       <div className="flex-1">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
                           <h3 className="font-semibold text-base sm:text-lg capitalize">
-                            {report.eventType?.replace(/_/g, ' ') || 'Unknown Event'}
+                            <TranslatedText text={report.eventType?.replace(/-/g, ' ').replace(/_/g, ' ') || 'Unknown Event'} />
                           </h3>
                           {getStatusBadge(report.status)}
                         </div>

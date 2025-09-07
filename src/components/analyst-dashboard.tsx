@@ -1,0 +1,543 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { 
+  RefreshCcw, 
+  MapPin, 
+  Calendar, 
+  Image, 
+  AlertTriangle, 
+  CheckCircle, 
+  Clock, 
+  Users,
+  Siren,
+  Eye,
+  Filter,
+  Search
+} from 'lucide-react';
+import { auth, db } from '@/lib/firebase';
+import { collection, query, where, orderBy, onSnapshot, Timestamp, doc, updateDoc, addDoc } from 'firebase/firestore';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Translated as TranslatedText } from '@/hooks/use-translated-text';
+
+interface ApprovedReport {
+  id: string;
+  eventType: string;
+  description: string;
+  location: { lat: number; lng: number };
+  photoUrl?: string;
+  createdAt: any;
+  approvedAt: any;
+  userName?: string;
+  userEmail?: string;
+  severity?: 'low' | 'medium' | 'high' | 'critical';
+  alertIssued?: boolean;
+  alertIssuedAt?: any;
+  alertIssuedBy?: string;
+}
+
+interface AlertData {
+  reportId: string;
+  alertType: 'warning' | 'evacuation' | 'advisory';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  message: string;
+  radius: number; // in km
+  location: { lat: number; lng: number };
+  issuedBy: string;
+  issuedAt: any;
+}
+
+export default function AnalystDashboard() {
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [reports, setReports] = useState<ApprovedReport[]>([]);
+  const [filteredReports, setFilteredReports] = useState<ApprovedReport[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [severityFilter, setSeverityFilter] = useState('all');
+  const [alertFilter, setAlertFilter] = useState('all');
+  const [selectedReport, setSelectedReport] = useState<ApprovedReport | null>(null);
+  const [isAlertDialogOpen, setIsAlertDialogOpen] = useState(false);
+  const [alertForm, setAlertForm] = useState({
+    alertType: 'warning' as 'warning' | 'evacuation' | 'advisory',
+    severity: 'medium' as 'low' | 'medium' | 'high' | 'critical',
+    message: '',
+    radius: 15
+  });
+  const [issuingAlert, setIssuingAlert] = useState(false);
+
+  // Authentication
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Fetch approved reports with photos
+  useEffect(() => {
+    if (!currentUser) return;
+
+      const fetchReports = () => {
+        const reportsRef = collection(db, 'reports');
+        const q = query(
+          reportsRef,
+          where('status', '==', 'approved')
+        );      const unsubscribe = onSnapshot(q, (snapshot) => {
+        const fetchedReports: ApprovedReport[] = [];
+        
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          // Only include reports that have photos
+          if (data.photoUrl) {
+            fetchedReports.push({
+              id: doc.id,
+              eventType: data.eventType || 'unknown',
+              description: data.description || '',
+              location: data.location || { lat: 0, lng: 0 },
+              photoUrl: data.photoUrl,
+              createdAt: data.createdAt,
+              approvedAt: data.approvedAt || data.updatedAt,
+              userName: data.userName || 'Unknown User',
+              userEmail: data.userEmail || 'No email',
+              severity: data.severity || 'medium',
+              alertIssued: data.alertIssued || false,
+              alertIssuedAt: data.alertIssuedAt,
+              alertIssuedBy: data.alertIssuedBy
+            });
+          }
+        });
+        
+        // Sort reports by approvedAt date (newest first) on the client side
+        fetchedReports.sort((a, b) => {
+          const dateA = a.approvedAt?.toDate ? a.approvedAt.toDate() : new Date(a.approvedAt);
+          const dateB = b.approvedAt?.toDate ? b.approvedAt.toDate() : new Date(b.approvedAt);
+          return dateB.getTime() - dateA.getTime();
+        });
+        
+        setReports(fetchedReports);
+      });
+
+      return () => unsubscribe();
+    };
+
+    return fetchReports();
+  }, [currentUser]);
+
+  // Filter reports
+  useEffect(() => {
+    let filtered = reports;
+
+    if (searchTerm) {
+      filtered = filtered.filter(report =>
+        report.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        report.eventType.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        report.userName?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    if (severityFilter !== 'all') {
+      filtered = filtered.filter(report => report.severity === severityFilter);
+    }
+
+    if (alertFilter === 'issued') {
+      filtered = filtered.filter(report => report.alertIssued);
+    } else if (alertFilter === 'not-issued') {
+      filtered = filtered.filter(report => !report.alertIssued);
+    }
+
+    setFilteredReports(filtered);
+  }, [reports, searchTerm, severityFilter, alertFilter]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    setRefreshing(false);
+  };
+
+  const formatDate = (timestamp: any) => {
+    if (!timestamp) return 'N/A';
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+  };
+
+  const formatLocation = (location: { lat: number; lng: number }) => {
+    return `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}`;
+  };
+
+  const getSeverityBadge = (severity: string) => {
+    const colors = {
+      critical: 'bg-red-100 text-red-800 border-red-200',
+      high: 'bg-orange-100 text-orange-800 border-orange-200',
+      medium: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      low: 'bg-green-100 text-green-800 border-green-200'
+    };
+    
+    return (
+      <Badge variant="outline" className={colors[severity as keyof typeof colors] || colors.medium}>
+        <TranslatedText text={severity.charAt(0).toUpperCase() + severity.slice(1)} />
+      </Badge>
+    );
+  };
+
+  const openAlertDialog = (report: ApprovedReport) => {
+    setSelectedReport(report);
+    setAlertForm({
+      alertType: 'warning',
+      severity: report.severity || 'medium',
+      message: `Alert: ${report.eventType} reported at ${formatLocation(report.location)}. Please exercise caution in the area.`,
+      radius: 15
+    });
+    setIsAlertDialogOpen(true);
+  };
+
+  const issueAlert = async () => {
+    if (!selectedReport || !currentUser) return;
+
+    setIssuingAlert(true);
+    try {
+      // Create alert document
+      const alertData: AlertData = {
+        reportId: selectedReport.id,
+        alertType: alertForm.alertType,
+        severity: alertForm.severity,
+        message: alertForm.message,
+        radius: alertForm.radius,
+        location: selectedReport.location,
+        issuedBy: currentUser.email || 'Unknown Analyst',
+        issuedAt: Timestamp.now()
+      };
+
+      await addDoc(collection(db, 'alerts'), alertData);
+
+      // Update report to mark alert as issued
+      await updateDoc(doc(db, 'reports', selectedReport.id), {
+        alertIssued: true,
+        alertIssuedAt: Timestamp.now(),
+        alertIssuedBy: currentUser.email
+      });
+
+      setIsAlertDialogOpen(false);
+      setSelectedReport(null);
+    } catch (error) {
+      console.error('Error issuing alert:', error);
+    } finally {
+      setIssuingAlert(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-96" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={i} className="h-32 w-full" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg sm:text-xl">
+              <TranslatedText text="Analyst Dashboard" />
+            </CardTitle>
+            <CardDescription>
+              <TranslatedText text="Please sign in to access the analyst dashboard." />
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <div>
+              <CardTitle className="text-lg sm:text-xl">
+                <TranslatedText text="Analyst Dashboard" />
+              </CardTitle>
+              <CardDescription className="text-sm">
+                <TranslatedText text="Review approved reports and issue alerts for coastal hazards." />
+              </CardDescription>
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="self-start sm:self-auto"
+            >
+              <RefreshCcw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+              <TranslatedText text="Refresh" />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {/* Filters and Search */}
+          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search reports, descriptions, or users..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+            </div>
+            <Select value={severityFilter} onValueChange={setSeverityFilter}>
+              <SelectTrigger className="w-full sm:w-[140px]">
+                <Filter className="w-4 h-4 mr-2" />
+                <SelectValue placeholder="Severity" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Severity</SelectItem>
+                <SelectItem value="critical">Critical</SelectItem>
+                <SelectItem value="high">High</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="low">Low</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={alertFilter} onValueChange={setAlertFilter}>
+              <SelectTrigger className="w-full sm:w-[140px]">
+                <Siren className="w-4 h-4 mr-2" />
+                <SelectValue placeholder="Alert Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Reports</SelectItem>
+                <SelectItem value="issued">Alert Issued</SelectItem>
+                <SelectItem value="not-issued">No Alert</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Reports List */}
+          {filteredReports.length === 0 ? (
+            <div className="text-center py-12">
+              <AlertTriangle className="w-12 h-12 mx-auto text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                <TranslatedText text="No Reports Found" />
+              </h3>
+              <p className="text-gray-500 mb-4">
+                {reports.length === 0 
+                  ? <TranslatedText text="No approved reports with photos available yet." />
+                  : <TranslatedText text="No reports match your current filters." />
+                }
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredReports.map((report) => (
+                <Card key={report.id} className="border-l-4 border-l-blue-500">
+                  <CardContent className="p-4">
+                    <div className="flex flex-col lg:flex-row gap-4">
+                      {/* Report Photo */}
+                      {report.photoUrl && (
+                        <div className="lg:w-48 lg:flex-shrink-0">
+                          <img 
+                            src={report.photoUrl} 
+                            alt="Report evidence"
+                            className="w-full h-32 lg:h-40 object-cover rounded-lg border"
+                          />
+                        </div>
+                      )}
+                      
+                      {/* Report Details */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-3 gap-2">
+                          <div className="flex-1">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
+                              <h3 className="font-semibold text-lg capitalize">
+                                <TranslatedText text={report.eventType?.replace(/-/g, ' ').replace(/_/g, ' ') || 'Unknown Event'} />
+                              </h3>
+                              {getSeverityBadge(report.severity || 'medium')}
+                              {report.alertIssued && (
+                                <Badge className="bg-red-100 text-red-800 border-red-200">
+                                  <Siren className="w-3 h-3 mr-1" />
+                                  <TranslatedText text="Alert Issued" />
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center text-sm text-gray-500 mb-2">
+                              <Calendar className="w-4 h-4 mr-1" />
+                              <span><TranslatedText text="Approved:" /> {formatDate(report.approvedAt)}</span>
+                            </div>
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm text-gray-600 mb-2">
+                              <div className="flex items-center">
+                                <MapPin className="w-4 h-4 mr-1" />
+                                <span>{formatLocation(report.location)}</span>
+                              </div>
+                              <div className="flex items-center">
+                                <Users className="w-4 h-4 mr-1" />
+                                <span>{report.userName}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <p className="text-gray-700 mb-4 leading-relaxed">
+                          {report.description}
+                        </p>
+                        
+                        {report.alertIssued ? (
+                          <div className="flex items-center gap-2 text-sm text-green-600">
+                            <CheckCircle className="w-4 h-4" />
+                            <span>
+                              <TranslatedText text="Alert issued on" /> {formatDate(report.alertIssuedAt)} 
+                              {report.alertIssuedBy && ` by ${report.alertIssuedBy}`}
+                            </span>
+                          </div>
+                        ) : (
+                          <Button 
+                            onClick={() => openAlertDialog(report)}
+                            className="bg-orange-600 hover:bg-orange-700"
+                          >
+                            <Siren className="w-4 h-4 mr-2" />
+                            <TranslatedText text="Issue Alert" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Alert Dialog */}
+      <Dialog open={isAlertDialogOpen} onOpenChange={setIsAlertDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              <TranslatedText text="Issue Alert" />
+            </DialogTitle>
+            <DialogDescription>
+              <TranslatedText text="Issue an alert to people within the specified radius of this incident." />
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">
+                <TranslatedText text="Alert Type" />
+              </label>
+              <Select value={alertForm.alertType} onValueChange={(value: 'warning' | 'evacuation' | 'advisory') => 
+                setAlertForm(prev => ({ ...prev, alertType: value }))
+              }>
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="warning">Warning</SelectItem>
+                  <SelectItem value="advisory">Advisory</SelectItem>
+                  <SelectItem value="evacuation">Evacuation</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium">
+                <TranslatedText text="Severity" />
+              </label>
+              <Select value={alertForm.severity} onValueChange={(value: 'low' | 'medium' | 'high' | 'critical') => 
+                setAlertForm(prev => ({ ...prev, severity: value }))
+              }>
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="critical">Critical</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium">
+                <TranslatedText text="Alert Message" />
+              </label>
+              <Textarea
+                value={alertForm.message}
+                onChange={(e) => setAlertForm(prev => ({ ...prev, message: e.target.value }))}
+                placeholder="Enter alert message for affected residents..."
+                className="mt-1"
+                rows={3}
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-medium">
+                <TranslatedText text="Alert Radius (km)" />
+              </label>
+              <Input
+                type="number"
+                value={alertForm.radius}
+                onChange={(e) => setAlertForm(prev => ({ ...prev, radius: Number(e.target.value) }))}
+                min="1"
+                max="50"
+                className="mt-1"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setIsAlertDialogOpen(false)}
+              disabled={issuingAlert}
+            >
+              <TranslatedText text="Cancel" />
+            </Button>
+            <Button 
+              onClick={issueAlert}
+              disabled={issuingAlert || !alertForm.message.trim()}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {issuingAlert ? (
+                <>
+                  <Clock className="w-4 h-4 mr-2 animate-spin" />
+                  <TranslatedText text="Issuing..." />
+                </>
+              ) : (
+                <>
+                  <Siren className="w-4 h-4 mr-2" />
+                  <TranslatedText text="Issue Alert" />
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

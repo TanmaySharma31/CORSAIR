@@ -41,8 +41,7 @@ export default function ApprovedReportsMap() {
       const reportsRef = collection(db, 'reports');
       const q = query(
         reportsRef,
-        where('status', '==', 'approved'),
-        orderBy('approvedAt', 'desc')
+        where('status', '==', 'approved')
       );
 
       const unsubscribe = onSnapshot(q, (snapshot) => {

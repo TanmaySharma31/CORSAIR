@@ -25,6 +25,7 @@ import LiveMap from '@/components/live-map';
 import MyReports from '@/components/my-reports';
 import OfficialDashboard from '@/components/official-dashboard';
 import OfficialSocialMediaFeed from '@/components/official-social-media-feed';
+import AnalystDashboard from '@/components/analyst-dashboard';
 import { LanguageSelector } from '@/components/language-selector';
 import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 import { auth, db } from '@/lib/firebase';
@@ -122,18 +123,9 @@ function Dashboard() {
 
 
 
-  const AnalystDashboard = () => (
+  const AnalystDashboardView = () => (
      <div className="p-4 sm:p-6 lg:p-8">
-        <Card>
-            <CardHeader>
-                <CardTitle>Analytics Dashboard</CardTitle>
-                <CardDescription>Analyze trends and visualize hazard data.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                 {/* Placeholder for charts */}
-                <p>Data visualizations and social media trends will appear here.</p>
-            </CardContent>
-        </Card>
+        <AnalystDashboard />
     </div>
   );
 
@@ -141,32 +133,50 @@ function Dashboard() {
      <div className="p-4 sm:p-6 lg:p-8 pt-0">
         <Card>
             <CardHeader>
-                <CardTitle>Authentication Status</CardTitle>
-                <CardDescription>This box checks the live Firebase Auth state and user data from Firestore.</CardDescription>
+                <CardTitle>
+                    <TranslatedText text="Authentication Status" />
+                </CardTitle>
+                <CardDescription>
+                    <TranslatedText text="This box checks the live Firebase Auth state and user data from Firestore." />
+                </CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-                    <p className="font-semibold">Live Auth Status:</p>
+                    <p className="font-semibold">
+                        <TranslatedText text="Live Auth Status:" />
+                    </p>
                     {loading ? (
-                        <p>Checking...</p>
+                        <p><TranslatedText text="Checking..." /></p>
                     ) : currentUser ? (
-                        <p className="font-bold text-green-600">Logged In</p>
+                        <p className="font-bold text-green-600">
+                            <TranslatedText text="Logged In" />
+                        </p>
                     ) : (
-                        <p className="font-bold text-red-600">Not Logged In</p>
+                        <p className="font-bold text-red-600">
+                            <TranslatedText text="Not Logged In" />
+                        </p>
                     )}
 
-                    <p className="font-semibold">Live User Email:</p>
+                    <p className="font-semibold">
+                        <TranslatedText text="Live User Email:" />
+                    </p>
                      {loading ? (
-                        <p>Checking...</p>
+                        <p><TranslatedText text="Checking..." /></p>
                     ) : (
                         <p className="break-all">{currentUser?.email || 'N/A'}</p>
                      )}
                     
-                     <p className="font-semibold">Name from DB:</p>
-                     <p className="break-words">{userData?.name || 'Loading...'}</p>
+                     <p className="font-semibold">
+                        <TranslatedText text="Name from DB:" />
+                     </p>
+                     <p className="break-words">{userData?.name || <TranslatedText text="Loading..." />}</p>
 
-                     <p className="font-semibold">Role from DB:</p>
-                     <p>{userData?.role || 'Loading...'}</p>
+                     <p className="font-semibold">
+                        <TranslatedText text="Role from DB:" />
+                     </p>
+                     <p>
+                        <TranslatedText text={userData?.role || 'Loading...'} />
+                     </p>
                 </div>
             </CardContent>
         </Card>
@@ -196,7 +206,7 @@ function Dashboard() {
       case 'official':
         return <OfficialDashboardView />;
       case 'analyst':
-        return <AnalystDashboard />;
+        return <AnalystDashboardView />;
       default:
         return (
           <div className="p-8">

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // Comprehensive translations for Indian coastal languages
-const translations: Record<string, Record<string, string>> = {
+const manualTranslations: Record<string, Record<string, string>> = {
   // Hindi translations
   hi: {
     'CORSAIR': 'कॉर्सेयर',
@@ -40,10 +40,75 @@ const translations: Record<string, Record<string, string>> = {
     'Name': 'नाम',
     'Language': 'भाषा',
     'Select Language': 'भाषा चुनें',
+    // Report form translations
+    'Report an Incident': 'एक घटना की रिपोर्ट करें',
+    'Fill out the form below to report a hazard. Your submission is vital for community safety.': 'खतरे की रिपोर्ट करने के लिए नीचे दिया गया फॉर्म भरें। आपका योगदान समुदायिक सुरक्षा के लिए महत्वपूर्ण है।',
+    'Event Type': 'घटना का प्रकार',
+    'Unusual Tides': 'असामान्य ज्वार-भाटा',
+    'Flooding': 'बाढ़',
+    'Coastal Damage': 'तटीय क्षति',
+    'High Waves': 'ऊंची लहरें',
+    'Swell Surge': 'सूजन वृद्धि',
+    'Other': 'अन्य',
+    'Photo Evidence': 'फोटो प्रमाण',
+    'Get Current Location': 'वर्तमान स्थान प्राप्त करें',
+    'Cancel': 'रद्द करें',
+    'Submit Report': 'रिपोर्ट जमा करें',
+    // Event type translations (with dashes and spaces)
+    'coastal damage': 'तटीय क्षति',
+    'unusual tides': 'असामान्य ज्वार-भाटा',
+    'flooding': 'बाढ़',
+    'high waves': 'ऊंची लहरें',
+    'swell surge': 'सूजन वृद्धि',
+    'approved reports shown.': 'अनुमोदित रिपोर्ट दिखाई गई हैं।',
+    'Showing default location.': 'डिफ़ॉल्ट स्थान दिखाया जा रहा है।',
+    'This may take a few seconds': 'इसमें कुछ सेकंड लग सकते हैं',
+    'Locating you on the map...': 'मानचित्र पर आपका स्थान निर्धारित कर रहे हैं...',
     'Getting your location...': 'आपका स्थान प्राप्त कर रहे हैं...',
     'Real-time view of coastal hazard reports in your area': 'आपके क्षेत्र में तटीय खतरे की रिपोर्ट का वास्तविक समय दृश्य',
     'Hide Reports': 'रिपोर्ट छुपाएं',
-    'Show Reports': 'रिपोर्ट दिखाएं'
+    'Show Reports': 'रिपोर्ट दिखाएं',
+    // Community Feed and Dashboard translations
+    'Community Feed': 'समुदायिक फ़ीड',
+    'Stay updated with latest reports and social media activity about coastal hazards in your area.': 'अपने क्षेत्र में तटीय खतरों के बारे में नवीनतम रिपोर्ट और सोशल मीडिया गतिविधि के साथ अपडेटेड रहें।',
+    'Refresh': 'रीफ्रेश',
+    'Citizen Reports': 'नागरिक रिपोर्ट',
+    'No Reports Yet': 'अभी तक कोई रिपोर्ट नहीं',
+    'Citizen reports will appear here when submitted.': 'नागरिक रिपोर्ट यहाँ दिखाई देंगी जब जमा की जाएंगी।',
+    'No Social Media Activity': 'कोई सोशल मीडिया गतिविधि नहीं',
+    'Social media posts about coastal hazards will appear here.': 'तटीय खतरों के बारे में सोशल मीडिया पोस्ट यहाँ दिखाई देंगी।',
+    'Authentication Status': 'प्रमाणीकरण स्थिति',
+    'This box checks the live Firebase Auth state and user data from Firestore.': 'यह बॉक्स लाइव Firebase Auth स्थिति और Firestore से उपयोगकर्ता डेटा की जाँच करता है।',
+    'Live Auth Status:': 'लाइव प्रमाणीकरण स्थिति:',
+    'Checking...': 'जाँच रहे हैं...',
+    'Logged In': 'लॉग इन',
+    'Not Logged In': 'लॉग इन नहीं',
+    'Live User Email:': 'लाइव उपयोगकर्ता ईमेल:',
+    'Name from DB:': 'डेटाबेस से नाम:',
+    'Role from DB:': 'डेटाबेस से भूमिका:',
+    'Loading...': 'लोड हो रहा है...',
+    'citizen': 'नागरिक',
+    // Analyst Dashboard translations
+    'Analyst Dashboard': 'विश्लेषक डैशबोर्ड',
+    'Review approved reports and issue alerts for coastal hazards.': 'तटीय खतरों के लिए अनुमोदित रिपोर्ट की समीक्षा करें और अलर्ट जारी करें।',
+    'Coastal Hazard Analysis Center': 'तटीय खतरा विश्लेषण केंद्र',
+    'Review approved reports, assess threats, and issue emergency alerts to coastal communities.': 'अनुमोदित रिपोर्ट की समीक्षा करें, खतरों का आकलन करें, और तटीय समुदायों को आपातकालीन अलर्ट जारी करें।',
+    'No Reports Found': 'कोई रिपोर्ट नहीं मिली',
+    'No approved reports with photos available yet.': 'अभी तक फोटो के साथ कोई अनुमोदित रिपोर्ट उपलब्ध नहीं है।',
+    'No reports match your current filters.': 'आपके वर्तमान फिल्टर से कोई रिपोर्ट मेल नहीं खाती।',
+    'Please sign in to access the analyst dashboard.': 'विश्लेषक डैशबोर्ड तक पहुंचने के लिए कृपया साइन इन करें।',
+    'Issue Alert': 'अलर्ट जारी करें',
+    'Alert Issued': 'अलर्ट जारी किया गया',
+    'Approved:': 'अनुमोदित:',
+    'Alert issued on': 'अलर्ट जारी किया गया',
+    'Issue an alert to people within the specified radius of this incident.': 'इस घटना के निर्दिष्ट त्रिज्या के भीतर लोगों को अलर्ट जारी करें।',
+    'Alert Type': 'अलर्ट प्रकार',
+    'Warning': 'चेतावनी',
+    'Advisory': 'सलाह',
+    'Evacuation': 'निकासी',
+    'Alert Message': 'अलर्ट संदेश',
+    'Alert Radius (km)': 'अलर्ट त्रिज्या (किमी)',
+    'Issuing...': 'जारी कर रहे हैं...'
   },
   // Bengali translations
   bn: {
@@ -82,7 +147,69 @@ const translations: Record<string, Record<string, string>> = {
     'Password': 'পাসওয়ার্ড',
     'Name': 'নাম',
     'Language': 'ভাষা',
-    'Select Language': 'ভাষা নির্বাচন করুন'
+    'Select Language': 'ভাষা নির্বাচন করুন',
+    // Report form translations
+    'Report an Incident': 'একটি ঘটনা রিপোর্ট করুন',
+    'Fill out the form below to report a hazard. Your submission is vital for community safety.': 'একটি বিপদ রিপোর্ট করতে নিচের ফর্মটি পূরণ করুন। আপনার জমা দেওয়া সম্প্রদায়ের নিরাপত্তার জন্য গুরুত্বপূর্ণ।',
+    'Event Type': 'ইভেন্টের ধরন',
+    'Unusual Tides': 'অস্বাভাবিক জোয়ার-ভাটা',
+    'Flooding': 'বন্যা',
+    'Coastal Damage': 'উপকূলীয় ক্ষতি',
+    'High Waves': 'উঁচু ঢেউ',
+    'Swell Surge': 'স্ফীতি বৃদ্ধি',
+    'Other': 'অন্যান্য',
+    'Photo Evidence': 'ছবির প্রমাণ',
+    'Get Current Location': 'বর্তমান অবস্থান পান',
+    'Cancel': 'বাতিল',
+    'Submit Report': 'রিপোর্ট জমা দিন',
+    // Event type variations for database values
+    'coastal damage': 'উপকূলীয় ক্ষতি',
+    'unusual tides': 'অস্বাভাবিক জোয়ার-ভাটা',
+    'flooding': 'বন্যা',
+    'high waves': 'উঁচু ঢেউ',
+    'swell surge': 'স্ফীতি বৃদ্ধি',
+    'other': 'অন্যান্য',
+    // Community Feed and Dashboard translations
+    'Community Feed': 'কমিউনিটি ফিড',
+    'Stay updated with latest reports and social media activity about coastal hazards in your area.': 'আপনার এলাকার তটীয় বিপদ সম্পর্কে সর্বশেষ রিপোর্ট এবং সোশ্যাল মিডিয়া কার্যকলাপের সাথে আপডেট থাকুন।',
+    'Refresh': 'রিফ্রেশ',
+    'Citizen Reports': 'নাগরিক রিপোর্ট',
+    'No Reports Yet': 'এখনও কোন রিপোর্ট নেই',
+    'Citizen reports will appear here when submitted.': 'নাগরিক রিপোর্ট জমা দেওয়া হলে এখানে দেখা যাবে।',
+    'No Social Media Activity': 'কোন সোশ্যাল মিডিয়া কার্যকলাপ নেই',
+    'Social media posts about coastal hazards will appear here.': 'তটীয় বিপদ সম্পর্কে সোশ্যাল মিডিয়া পোস্ট এখানে দেখা যাবে।',
+    'Authentication Status': 'প্রমাণীকরণ অবস্থা',
+    'This box checks the live Firebase Auth state and user data from Firestore.': 'এই বাক্স লাইভ Firebase Auth অবস্থা এবং Firestore থেকে ব্যবহারকারীর ডেটা পরীক্ষা করে।',
+    'Live Auth Status:': 'লাইভ প্রমাণীকরণ অবস্থা:',
+    'Checking...': 'পরীক্ষা করা হচ্ছে...',
+    'Logged In': 'লগ ইন',
+    'Not Logged In': 'লগ ইন নেই',
+    'Live User Email:': 'লাইভ ব্যবহারকারী ইমেইল:',
+    'Name from DB:': 'ডেটাবেস থেকে নাম:',
+    'Role from DB:': 'ডেটাবেস থেকে ভূমিকা:',
+    'Loading...': 'লোড হচ্ছে...',
+    'citizen': 'নাগরিক',
+    // Analyst Dashboard translations
+    'Analyst Dashboard': 'বিশ্লেষক ড্যাশবোর্ড',
+    'Review approved reports and issue alerts for coastal hazards.': 'উপকূলীয় বিপদের জন্য অনুমোদিত রিপোর্ট পর্যালোচনা করুন এবং সতর্কতা জারি করুন।',
+    'Coastal Hazard Analysis Center': 'উপকূলীয় বিপদ বিশ্লেষণ কেন্দ্র',
+    'Review approved reports, assess threats, and issue emergency alerts to coastal communities.': 'অনুমোদিত রিপোর্ট পর্যালোচনা করুন, হুমকি মূল্যায়ন করুন, এবং উপকূলীয় সম্প্রদায়গুলিকে জরুরি সতর্কতা জারি করুন।',
+    'No Reports Found': 'কোন রিপোর্ট পাওয়া যায়নি',
+    'No approved reports with photos available yet.': 'এখনও ছবি সহ কোন অনুমোদিত রিপোর্ট উপলব্ধ নেই।',
+    'No reports match your current filters.': 'আপনার বর্তমান ফিল্টারের সাথে কোন রিপোর্ট মেলে না।',
+    'Please sign in to access the analyst dashboard.': 'বিশ্লেষক ড্যাশবোর্ড অ্যাক্সেস করতে দয়া করে সাইন ইন করুন।',
+    'Issue Alert': 'সতর্কতা জারি করুন',
+    'Alert Issued': 'সতর্কতা জারি করা হয়েছে',
+    'Approved:': 'অনুমোদিত:',
+    'Alert issued on': 'সতর্কতা জারি করা হয়েছে',
+    'Issue an alert to people within the specified radius of this incident.': 'এই ঘটনার নির্দিষ্ট ব্যাসার্ধের মধ্যে মানুষদের একটি সতর্কতা জারি করুন।',
+    'Alert Type': 'সতর্কতার ধরন',
+    'Warning': 'সতর্কতা',
+    'Advisory': 'পরামর্শ',
+    'Evacuation': 'সরিয়ে নেওয়া',
+    'Alert Message': 'সতর্কতা বার্তা',
+    'Alert Radius (km)': 'সতর্কতা ব্যাসার্ধ (কিমি)',
+    'Issuing...': 'জারি করা হচ্ছে...'
   },
   // Tamil translations
   ta: {
@@ -121,7 +248,69 @@ const translations: Record<string, Record<string, string>> = {
     'Password': 'கடவுச்சொல்',
     'Name': 'பெயர்',
     'Language': 'மொழி',
-    'Select Language': 'மொழியைத் தேர்ந்தெடுக்கவும்'
+    'Select Language': 'மொழியைத் தேர்ந்தெடுக்கவும்',
+    // Report form translations
+    'Report an Incident': 'ஒரு சம்பவத்தை அறிவிக்கவும்',
+    'Fill out the form below to report a hazard. Your submission is vital for community safety.': 'ஆபத்தை அறிவிக்க கீழே உள்ள படிவத்தை பூர்த்தி செய்யுங்கள். உங்கள் சமர்ப்பணம் சமுதாய பாதுகாப்பிற்கு முக்கியமானது.',
+    'Event Type': 'நிகழ்வு வகை',
+    'Unusual Tides': 'அசாதாரண அலைகள்',
+    'Flooding': 'வெள்ளம்',
+    'Coastal Damage': 'கடலோர சேதம்',
+    'High Waves': 'உயர் அலைகள்',
+    'Swell Surge': 'வீக்க எழுச்சி',
+    'Other': 'மற்றவை',
+    'Photo Evidence': 'புகைப்பட ஆதாரம்',
+    'Get Current Location': 'தற்போதைய இடத்தைப் பெறுங்கள்',
+    'Cancel': 'ரத்து செய்',
+    'Submit Report': 'அறிக்கையை சமர்ப்பிக்கவும்',
+    // Event type variations for database values
+    'coastal damage': 'கடலோர சேதம்',
+    'unusual tides': 'அசாதாரண அலைகள்',
+    'flooding': 'வெள்ளம்',
+    'high waves': 'உயர் அலைகள்',
+    'swell surge': 'வீக்க எழுச்சி',
+    'other': 'மற்றவை',
+    // Community Feed and Dashboard translations
+    'Community Feed': 'சமுதாய ஊட்டம்',
+    'Stay updated with latest reports and social media activity about coastal hazards in your area.': 'உங்கள் பகுதியில் கடலோர ஆபத்துகள் பற்றிய சமீபத்திய அறிக்கைகள் மற்றும் சமூக ஊடக செயல்பாடுகளுடன் புதுப்பித்த நிலையில் இருங்கள்।',
+    'Refresh': 'புதுப்பிக்கவும்',
+    'Citizen Reports': 'குடிமக்கள் அறிக்கைகள்',
+    'No Reports Yet': 'இன்னும் அறிக்கைகள் இல்லை',
+    'Citizen reports will appear here when submitted.': 'குடிமக்கள் அறிக்கைகள் சமர்ப்பிக்கப்படும்போது இங்கே தோன்றும்।',
+    'No Social Media Activity': 'சமூக ஊடக செயல்பாடு இல்லை',
+    'Social media posts about coastal hazards will appear here.': 'கடலோர ஆபத்துகள் பற்றிய சமூக ஊடக இடுகைகள் இங்கே தோன்றும்।',
+    'Authentication Status': 'அங்கீகார நிலை',
+    'This box checks the live Firebase Auth state and user data from Firestore.': 'இந்த பெட்டி நேரடி Firebase அங்கீகார நிலை மற்றும் Firestore இலிருந்து பயனர் தரவை சரிபார்க்கிறது।',
+    'Live Auth Status:': 'நேரடி அங்கீகார நிலை:',
+    'Checking...': 'சரிபார்க்கிறது...',
+    'Logged In': 'உள்நுழைந்துள்ளது',
+    'Not Logged In': 'உள்நுழையவில்லை',
+    'Live User Email:': 'நேரடி பயனர் மின்னஞ்சல்:',
+    'Name from DB:': 'தரவுத்தளத்திலிருந்து பெயர்:',
+    'Role from DB:': 'தரவுத்தளத்திலிருந்து பங்கு:',
+    'Loading...': 'ஏற்றுகிறது...',
+    'citizen': 'குடிமகன்',
+    // Analyst Dashboard translations
+    'Analyst Dashboard': 'பகுப்பாய்வாளர் டாஷ்போர்டு',
+    'Review approved reports and issue alerts for coastal hazards.': 'கடலோர ஆபத்துகளுக்கான அங்கீகரிக்கப்பட்ட அறிக்கைகளை மதிப்பாய்வு செய்து எச்சரிக்கைகளை வெளியிடுங்கள்.',
+    'Coastal Hazard Analysis Center': 'கடலோர ஆபத்து பகுப்பாய்வு மையம்',
+    'Review approved reports, assess threats, and issue emergency alerts to coastal communities.': 'அங்கீகரிக்கப்பட்ட அறிக்கைகளை மதிப்பாய்வு செய்து, அச்சுறுத்தல்களை மதிப்பீடு செய்து, கடலோர சமுதாயங்களுக்கு அவசர எச்சரிக்கைகளை வெளியிடுங்கள்.',
+    'No Reports Found': 'அறிக்கைகள் எதுவும் இல்லை',
+    'No approved reports with photos available yet.': 'புகைப்படங்களுடன் அங்கீகரிக்கப்பட்ட அறிக்கைகள் இன்னும் கிடைக்கவில்லை.',
+    'No reports match your current filters.': 'உங்கள் தற்போதைய வடிப்பான்களுக்கு எந்த அறிக்கையும் பொருந்தவில்லை.',
+    'Please sign in to access the analyst dashboard.': 'பகுப்பாய்வாளர் டாஷ்போர்டை அணுக தயவுசெய்து உள்நுழையுங்கள்.',
+    'Issue Alert': 'எச்சரிக்கை வெளியிடுங்கள்',
+    'Alert Issued': 'எச்சரிக்கை வெளியிடப்பட்டது',
+    'Approved:': 'அங்கீகரிக்கப்பட்டது:',
+    'Alert issued on': 'எச்சரிக்கை வெளியிடப்பட்டது',
+    'Issue an alert to people within the specified radius of this incident.': 'இந்த சம்பவத்தின் குறிப்பிட்ட ஆரத்தில் உள்ள மக்களுக்கு ஒரு எச்சரிக்கையை வெளியிடுங்கள்.',
+    'Alert Type': 'எச்சரிக்கை வகை',
+    'Warning': 'எச்சரிக்கை',
+    'Advisory': 'ஆலோசனை',
+    'Evacuation': 'வெளியேற்றம்',
+    'Alert Message': 'எச்சரிக்கை செய்தி',
+    'Alert Radius (km)': 'எச்சரிக்கை ஆரம் (கிமீ)',
+    'Issuing...': 'வெளியிடுகிறது...'
   },
   // Telugu translations
   te: {
@@ -160,7 +349,21 @@ const translations: Record<string, Record<string, string>> = {
     'Password': 'పాస్‌వర్డ్',
     'Name': 'పేరు',
     'Language': 'భాష',
-    'Select Language': 'భాషను ఎంచుకోండి'
+    'Select Language': 'భాషను ఎంచుకోండి',
+    // Report form translations
+    'Report an Incident': 'ఒక సంఘటనను నివేదించండి',
+    'Fill out the form below to report a hazard. Your submission is vital for community safety.': 'ప్రమాదాన్ని నివేదించడానికి దిగువ ఫారమ్‌ను పూరించండి. మీ సమర్పణ సమాజ భద్రతకు కీలకం.',
+    'Event Type': 'ఈవెంట్ రకం',
+    'Unusual Tides': 'అసాధారణ ఆటుపోట్లు',
+    'Flooding': 'వరదలు',
+    'Coastal Damage': 'తీరప్రాంత నష్టం',
+    'High Waves': 'ఎత్తైన తరంగాలు',
+    'Swell Surge': 'వాపు ఉప్పెన',
+    'Other': 'ఇతర',
+    'Photo Evidence': 'ఫోటో సాక్ష్యం',
+    'Get Current Location': 'ప్రస్తుత స్థానాన్ని పొందండి',
+    'Cancel': 'రద్దు చేయండి',
+    'Submit Report': 'నివేదికను సమర్పించండి'
   },
   // Malayalam translations
   ml: {
@@ -199,7 +402,21 @@ const translations: Record<string, Record<string, string>> = {
     'Password': 'പാസ്‌വേഡ്',
     'Name': 'പേര്',
     'Language': 'ഭാഷ',
-    'Select Language': 'ഭാഷ തിരഞ്ഞെടുക്കുക'
+    'Select Language': 'ഭാഷ തിരഞ്ഞെടുക്കുക',
+    // Report form translations
+    'Report an Incident': 'ഒരു സംഭവം റിപ്പോർട്ട് ചെയ്യുക',
+    'Fill out the form below to report a hazard. Your submission is vital for community safety.': 'ഒരു അപകടം റിപ്പോർട്ട് ചെയ്യാൻ താഴെയുള്ള ഫോം പൂരിപ്പിക്കുക. നിങ്ങളുടെ സമർപ്പണം കമ്മ്യൂണിറ്റി സുരക്ഷയ്ക്ക് അത്യന്താപേക്ഷിതമാണ്.',
+    'Event Type': 'ഇവന്റ് തരം',
+    'Unusual Tides': 'അസാധാരണ വേലിയേറ്റങ്ങൾ',
+    'Flooding': 'വെള്ളപ്പൊക്കം',
+    'Coastal Damage': 'തീരദേശ നാശം',
+    'High Waves': 'ഉയർന്ന തിരമാലകൾ',
+    'Swell Surge': 'വീർപ്പുമുട്ടൽ കുതിച്ചുചാട്ടം',
+    'Other': 'മറ്റുള്ളവ',
+    'Photo Evidence': 'ഫോട്ടോ തെളിവ്',
+    'Get Current Location': 'നിലവിലെ ലൊക്കേഷൻ നേടുക',
+    'Cancel': 'റദ്ദാക്കുക',
+    'Submit Report': 'റിപ്പോർട്ട് സമർപ്പിക്കുക'
   },
   // Kannada translations
   kn: {
@@ -277,7 +494,19 @@ const translations: Record<string, Record<string, string>> = {
     'Password': 'પાસવર્ડ',
     'Name': 'નામ',
     'Language': 'ભાષા',
-    'Select Language': 'ભાષા પસંદ કરો'
+    'Select Language': 'ભાષા પસંદ કરો',
+    // Report form translations
+    'Report an Incident': 'એક ઘટનાની જાણ કરો',
+    'Event Type': 'ઇવેન્ટનો પ્રકાર',
+    'Unusual Tides': 'અસામાન્ય ભરતી',
+    'Flooding': 'પૂર',
+    'Coastal Damage': 'દરિયાકાંઠાના નુકસાન',
+    'High Waves': 'ઊંચા મોજા',
+    'Other': 'અન્ય',
+    'Photo Evidence': 'ફોટો પુરાવા',
+    'Get Current Location': 'વર્તમાન સ્થાન મેળવો',
+    'Cancel': 'રદ કરો',
+    'Submit Report': 'અહેવાલ સબમિટ કરો'
   },
   // Marathi translations
   mr: {
@@ -337,7 +566,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if we have a manual translation
-    const languageTranslations = translations[targetLanguage];
+    const languageTranslations = manualTranslations[targetLanguage];
     if (languageTranslations && languageTranslations[text]) {
       return NextResponse.json({ 
         translatedText: languageTranslations[text] 

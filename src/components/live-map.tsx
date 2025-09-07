@@ -41,8 +41,7 @@ export default function LiveMap() {
       const reportsRef = collection(db, 'reports');
       const q = query(
         reportsRef,
-        where('status', '==', 'approved'),
-        orderBy('approvedAt', 'desc')
+        where('status', '==', 'approved')
       );
 
       const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -361,20 +360,20 @@ export default function LiveMap() {
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
             <div>
               <CardTitle className="text-lg sm:text-xl">
-                <TranslatedText>Live Map</TranslatedText>
+                <Translated text="Live Map" />
               </CardTitle>
               <CardDescription className="text-sm">
                 {locationError ? (
                   <span className="flex items-center gap-2 text-amber-600">
                     <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4" />
                     <span className="text-xs sm:text-sm">
-                      <TranslatedText>{locationError}</TranslatedText> <TranslatedText>Showing default location.</TranslatedText>
+                      <Translated text={locationError} /> <Translated text="Showing default location." />
                     </span>
                   </span>
                 ) : (
                   <>
-                    <TranslatedText>Real-time view of coastal hazard reports in your area.</TranslatedText>
-                    {' '}{approvedReports.length} <TranslatedText>approved reports shown.</TranslatedText>
+                    <Translated text="Real-time view of coastal hazard reports in your area." />
+                    {' '}{approvedReports.length} <Translated text="approved reports shown." />
                   </>
                 )}
               </CardDescription>
@@ -389,14 +388,14 @@ export default function LiveMap() {
                 <>
                   <EyeOff className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                   <span className="text-xs sm:text-sm">
-                    <TranslatedText>Hide Reports</TranslatedText>
+                    <Translated text="Hide Reports" />
                   </span>
                 </>
               ) : (
                 <>
                   <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
                   <span className="text-xs sm:text-sm">
-                    <TranslatedText>Show Reports</TranslatedText>
+                    <Translated text="Show Reports" />
                   </span>
                 </>
               )}

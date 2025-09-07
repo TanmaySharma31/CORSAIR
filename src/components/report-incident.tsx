@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Megaphone, Loader2, MapPin } from 'lucide-react';
+import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -173,15 +174,17 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                 <DialogTrigger asChild>
                     <Button className="w-full bg-red-600 hover:bg-red-700 text-white" size="lg">
                         <Megaphone className="mr-2" />
-                        Report an Incident
+                        <TranslatedText text="Report an Incident" />
                     </Button>
                 </DialogTrigger>
             )}
             <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle className="text-lg sm:text-xl">Report an Incident</DialogTitle>
+                    <DialogTitle className="text-lg sm:text-xl">
+                        <TranslatedText text="Report an Incident" />
+                    </DialogTitle>
                     <DialogDescription className="text-sm">
-                        Fill out the form below to report a hazard. Your submission is vital for community safety.
+                        <TranslatedText text="Fill out the form below to report a hazard. Your submission is vital for community safety." />
                     </DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
@@ -191,7 +194,9 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                             name="eventType"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-medium">Event Type</FormLabel>
+                                    <FormLabel className="text-sm font-medium">
+                                        <TranslatedText text="Event Type" />
+                                    </FormLabel>
                                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                                         <FormControl>
                                             <SelectTrigger className="h-10">
@@ -199,12 +204,24 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
-                                            <SelectItem value="unusual-tides">Unusual Tides</SelectItem>
-                                            <SelectItem value="flooding">Flooding</SelectItem>
-                                            <SelectItem value="coastal-damage">Coastal Damage</SelectItem>
-                                            <SelectItem value="high-waves">High Waves</SelectItem>
-                                            <SelectItem value="swell-surge">Swell Surge</SelectItem>
-                                            <SelectItem value="other">Other</SelectItem>
+                                            <SelectItem value="unusual-tides">
+                                                <TranslatedText text="Unusual Tides" />
+                                            </SelectItem>
+                                            <SelectItem value="flooding">
+                                                <TranslatedText text="Flooding" />
+                                            </SelectItem>
+                                            <SelectItem value="coastal-damage">
+                                                <TranslatedText text="Coastal Damage" />
+                                            </SelectItem>
+                                            <SelectItem value="high-waves">
+                                                <TranslatedText text="High Waves" />
+                                            </SelectItem>
+                                            <SelectItem value="swell-surge">
+                                                <TranslatedText text="Swell Surge" />
+                                            </SelectItem>
+                                            <SelectItem value="other">
+                                                <TranslatedText text="Other" />
+                                            </SelectItem>
                                         </SelectContent>
                                     </Select>
                                     <FormMessage />
@@ -217,7 +234,9 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                             name="description"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-medium">Description</FormLabel>
+                                    <FormLabel className="text-sm font-medium">
+                                        <TranslatedText text="Description" />
+                                    </FormLabel>
                                     <FormControl>
                                         <Textarea 
                                             placeholder="Describe what you are observing..." 
@@ -236,7 +255,9 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                             // eslint-disable-next-line @typescript-eslint/no-unused-vars
                             render={({ field: { onChange, value, ...rest }}) => (
                                 <FormItem>
-                                    <FormLabel className="text-sm font-medium">Photo Evidence</FormLabel>
+                                    <FormLabel className="text-sm font-medium">
+                                        <TranslatedText text="Photo Evidence" />
+                                    </FormLabel>
                                     <FormControl>
                                        <Input
                                             type="file"
@@ -252,11 +273,13 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                         />
 
                         <FormItem>
-                             <FormLabel className="text-sm font-medium">Location</FormLabel>
+                             <FormLabel className="text-sm font-medium">
+                                <TranslatedText text="Location" />
+                             </FormLabel>
                              <div className="flex items-center gap-2">
                                 <Button type="button" variant="outline" onClick={handleGetLocation} className="w-full h-10 text-sm">
                                     <MapPin className="w-4 h-4 mr-2" />
-                                    Get Current Location
+                                    <TranslatedText text="Get Current Location" />
                                 </Button>
                              </div>
                               {form.formState.errors.location && (
@@ -268,12 +291,12 @@ export default function ReportIncident({ isOpen: externalOpen, onOpenChange: ext
                         <DialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-0">
                             <DialogClose asChild>
                                 <Button type="button" variant="secondary" disabled={loading} className="text-sm h-10">
-                                    Cancel
+                                    <TranslatedText text="Cancel" />
                                 </Button>
                             </DialogClose>
                             <Button type="submit" disabled={loading} className="bg-green-600 hover:bg-green-700 text-sm h-10">
                                 {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                                Submit Report
+                                <TranslatedText text="Submit Report" />
                             </Button>
                         </DialogFooter>
                     </form>
