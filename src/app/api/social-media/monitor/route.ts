@@ -4,10 +4,37 @@ import path from 'path';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
-    const { keywords } = await request.json();
+    // Handle empty or malformed request body
+    let requestBody;
+    try {
+      const text = await request.text();
+      console.log('Raw request body:', text);
+      
+      if (!text || text.trim() === '') {
+        console.log('Empty request body, using default keywords');
+        requestBody = {};
+      } else {
+        requestBody = JSON.parse(text);
+      }
+    } catch (jsonError) {
+      console.log('Failed to parse JSON body:', jsonError instanceof Error ? jsonError.message : 'Unknown error');
+      requestBody = {};
+    }
+    
+    const { keywords } = requestBody;
+    
+    // Use default keywords if none provided
+    const defaultKeywords = [
+      'tsunami', 'flooding', 'storm surge', 'coastal erosion', 'hurricane',
+      'cyclone india', 'mumbai flooding', 'chennai floods', 'kerala monsoon'
+    ];
+    
+    const finalKeywords = keywords && Array.isArray(keywords) && keywords.length > 0 
+      ? keywords 
+      : defaultKeywords;
     
     // Use the FREE monitoring service instead of expensive Twitter API
-    console.log('Starting FREE social media monitoring with keywords:', keywords);
+    console.log('Starting FREE social media monitoring with keywords:', finalKeywords);
     
     // Path to the real web scraper (same as data endpoint)
     const pythonScriptPath = path.join(process.cwd(), 'python-services', 'real_web_scraper.py');
@@ -19,7 +46,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       : path.join(venvPath, 'bin', 'python');
     
     // Prepare arguments
-    const args = keywords ? [keywords.join(',')] : [];
+    const args = finalKeywords ? [finalKeywords.join(',')] : [];
     
     return new Promise<NextResponse>((resolve) => {
       const pythonProcess = spawn(pythonExe, [pythonScriptPath, ...args], {
