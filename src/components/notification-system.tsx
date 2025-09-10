@@ -118,6 +118,11 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
 
   const markAsRead = async (notificationId: string) => {
     try {
+      if (!notificationId || !notificationId.trim()) {
+        console.error('No notification ID provided for mark as read');
+        return;
+      }
+      
       await updateDoc(doc(db, 'notifications', notificationId), {
         read: true,
         readAt: Timestamp.now()

@@ -53,10 +53,19 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
-export default function ReportIncident() {
+interface ReportIncidentProps {
+    isOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+}
+
+export default function ReportIncident({ isOpen, onOpenChange }: ReportIncidentProps = {}) {
     const [loading, setLoading] = useState(false);
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
     const { toast } = useToast();
+
+    // Use external control if provided, otherwise use internal state
+    const open = isOpen !== undefined ? isOpen : internalOpen;
+    const setOpen = onOpenChange || setInternalOpen;
 
     const form = useForm<FormData>({
         resolver: zodResolver(formSchema),

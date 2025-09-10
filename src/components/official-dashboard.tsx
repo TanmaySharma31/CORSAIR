@@ -116,12 +116,16 @@ export default function OfficialDashboard() {
 
         // Fetch user info for each report
         try {
-          const userDocRef = doc(db, 'users', reportData.userId);
-          const userDoc = await getDoc(userDocRef);
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            reportData.userName = userData.name;
-            reportData.userEmail = userData.email;
+          if (reportData.userId) {
+            const userDocRef = doc(db, 'users', reportData.userId);
+            const userDoc = await getDoc(userDocRef);
+            if (userDoc.exists()) {
+              const userData = userDoc.data();
+              reportData.userName = userData.name;
+              reportData.userEmail = userData.email;
+            }
+          } else {
+            console.warn('Report has no userId:', reportData.id);
           }
         } catch (error) {
           console.error('Error fetching user data:', error);
@@ -161,7 +165,7 @@ export default function OfficialDashboard() {
   // Filter reports based on search and status (only recent reports)
   useEffect(() => {
     // Start with reports from the last 2 days
-    let recentReports = reports.filter(report => {
+    const recentReports = reports.filter(report => {
       if (!report.createdAt) return false;
       const reportDate = report.createdAt.toDate ? report.createdAt.toDate() : new Date(report.createdAt.seconds * 1000);
       return isWithinLastDays(reportDate, 2);
@@ -243,6 +247,11 @@ export default function OfficialDashboard() {
 
   const handleStatusUpdate = async (reportId: string, newStatus: string) => {
     try {
+      if (!reportId || !reportId.trim()) {
+        console.error('No report ID provided for status update');
+        return;
+      }
+      
       console.log('Updating report:', reportId, 'to status:', newStatus); // Debug log
       
       const reportRef = doc(db, 'reports', reportId);

@@ -199,4 +199,40 @@ body {
   .right-panel-active .overlay-right {
     @apply transform translate-x-[20%];
   }
+
+  /* Mobile auth form transitions */
+  .auth-form-mobile {
+    @apply transition-all duration-300 ease-in-out;
+  }
+  
+  /* Enhanced animations for auth forms */
+  @keyframes slideInFromLeft {
+    from {
+      opacity: 0;
+      transform: translateX(-30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  
+  @keyframes slideInFromRight {
+    from {
+      opacity: 0;
+      transform: translateX(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  
+  .auth-slide-in-left {
+    animation: slideInFromLeft 0.4s ease-out;
+  }
+  
+  .auth-slide-in-right {
+    animation: slideInFromRight 0.4s ease-out;
+  }
 }

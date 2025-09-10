@@ -95,12 +95,16 @@ export default function AllReports() {
 
         // Fetch user info for each report
         try {
-          const userDocRef = doc(db, 'users', reportData.userId);
-          const userDoc = await getDoc(userDocRef);
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            reportData.userName = userData.name;
-            reportData.userEmail = userData.email;
+          if (reportData.userId) {
+            const userDocRef = doc(db, 'users', reportData.userId);
+            const userDoc = await getDoc(userDocRef);
+            if (userDoc.exists()) {
+              const userData = userDoc.data();
+              reportData.userName = userData.name;
+              reportData.userEmail = userData.email;
+            }
+          } else {
+            console.warn('Report has no userId:', reportData.id);
           }
         } catch (error) {
           console.error('Error fetching user data:', error);
@@ -135,7 +139,7 @@ export default function AllReports() {
     // Apply date filter
     if (dateFilter !== 'all') {
       const now = new Date();
-      let cutoffDate = new Date();
+      const cutoffDate = new Date();
 
       switch (dateFilter) {
         case 'today':

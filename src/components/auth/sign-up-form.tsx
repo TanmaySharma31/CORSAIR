@@ -105,7 +105,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
   }
 
   return (
-    <div className="bg-card h-full flex items-center justify-center p-6 md:p-0">
+    <div className="bg-card h-full flex items-center justify-center p-0">
       <div className="w-full max-w-sm">
         <Form {...form}>
           <form
@@ -113,7 +113,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
             className="flex flex-col justify-center h-full"
           >
             <div className="space-y-4 text-center">
-              <h1 className="text-3xl font-bold font-headline text-foreground">Create Account</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold font-headline text-foreground">Create Account</h1>
               <div className="flex justify-center space-x-4">
                 <Button variant="outline" size="icon" aria-label="Sign up with Google">
                   <GoogleIcon className="h-5 w-5" />
