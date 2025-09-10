@@ -575,8 +575,21 @@ export async function POST(request: NextRequest) {
 
     // For dynamic content or unsupported languages, try Google Translate API
     try {
+      // Define supported Google Translate language codes
+      const supportedLanguages = ['hi', 'bn', 'ta', 'te', 'ml', 'kn', 'gu', 'mr', 'en'];
+      
+      // If language is not supported, fallback to English
+      const translationLanguage = supportedLanguages.includes(targetLanguage) ? targetLanguage : 'en';
+      
+      if (translationLanguage === 'en') {
+        // Return original text for English or unsupported languages
+        return NextResponse.json({ 
+          translatedText: text 
+        });
+      }
+      
       const { translate } = await import('google-translate-api-x');
-      const result = await translate(text, { to: targetLanguage });
+      const result = await translate(text, { to: translationLanguage });
       
       // Handle different response formats
       let translatedText = text;

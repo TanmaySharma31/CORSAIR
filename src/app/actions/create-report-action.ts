@@ -53,39 +53,6 @@ export async function createReport(input: CreateReportInput) {
         // Initialize Firebase Admin
         const { db, storage } = await getFirebaseAdmin();
 
-        // Auto-assign severity based on event type
-        const getSeverityFromEventType = (eventType: string): string => {
-            const eventTypeLower = eventType.toLowerCase().replace(/[-_\s]/g, '');
-            
-            // Critical threats - immediate danger to life and property
-            if (eventTypeLower.includes('tsunami') || 
-                eventTypeLower.includes('stormsurge') || 
-                eventTypeLower.includes('severecoastalerosion')) {
-                return 'critical';
-            }
-            
-            // High severity - significant impact, urgent attention needed
-            if (eventTypeLower.includes('coastalflooding') || 
-                eventTypeLower.includes('highwaves') || 
-                eventTypeLower.includes('swellsurge') ||
-                eventTypeLower.includes('coastaldamage')) {
-                return 'high';
-            }
-            
-            // Medium severity - moderate impact, monitoring required
-            if (eventTypeLower.includes('hightide') || 
-                eventTypeLower.includes('unusualtides') ||
-                eventTypeLower.includes('flooding')) {
-                return 'medium';
-            }
-            
-            // Low severity - minor impact, informational
-            // Default case and 'other' category
-            return 'low';
-        };
-
-        const severity = getSeverityFromEventType(eventType);
-
         // 1. Upload image to Firebase Storage
         const bucket = storage.bucket();
 
@@ -116,7 +83,6 @@ export async function createReport(input: CreateReportInput) {
             description,
             location,
             photoUrl,
-            severity, // Auto-assigned based on event type
             createdAt: FieldValue.serverTimestamp(),
             status: 'new',
         });

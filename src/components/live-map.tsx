@@ -202,7 +202,7 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
 
     if (alertLocation) {
       // Create red alert marker icon
-      const alertIcon = L.divIcon({
+      const alertIcon = window.L.divIcon({
         html: `
           <div style="
             background-color: #DC2626; 
@@ -233,7 +233,7 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
       });
 
       // Add alert marker
-      alertMarkerRef.current = L.marker([alertLocation.lat, alertLocation.lng], { icon: alertIcon })
+      alertMarkerRef.current = window.L.marker([alertLocation.lat, alertLocation.lng], { icon: alertIcon })
         .addTo(mapInstance.current)
         .bindPopup(`
           <div style="font-weight: bold; color: #DC2626;">
@@ -244,7 +244,7 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
         .openPopup();
 
       // Add radius circle
-      alertCircleRef.current = L.circle([alertLocation.lat, alertLocation.lng], {
+      alertCircleRef.current = window.L.circle([alertLocation.lat, alertLocation.lng], {
         color: '#DC2626',
         fillColor: '#FCA5A5',
         fillOpacity: 0.2,

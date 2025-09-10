@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Translated as TranslatedText } from '@/hooks/use-translated-text';
+import { isWithinLastDays } from '@/lib/location-utils';
 import { 
   RefreshCcw, 
   MapPin, 
@@ -130,6 +131,15 @@ export default function OfficialDashboard() {
       }
       
       setReports(reportsData);
+      
+      // Filter to show only reports from the last 2 days on main dashboard
+      const recentReports = reportsData.filter(report => {
+        if (!report.createdAt) return false;
+        const reportDate = report.createdAt.toDate ? report.createdAt.toDate() : new Date(report.createdAt.seconds * 1000);
+        return isWithinLastDays(reportDate, 2);
+      });
+      
+      setFilteredReports(recentReports);
       setLoading(false);
       setRefreshing(false);
     }, (error) => {
@@ -148,9 +158,16 @@ export default function OfficialDashboard() {
     }
   }, [user]);
 
-  // Filter reports based on search and status
+  // Filter reports based on search and status (only recent reports)
   useEffect(() => {
-    let filtered = reports;
+    // Start with reports from the last 2 days
+    let recentReports = reports.filter(report => {
+      if (!report.createdAt) return false;
+      const reportDate = report.createdAt.toDate ? report.createdAt.toDate() : new Date(report.createdAt.seconds * 1000);
+      return isWithinLastDays(reportDate, 2);
+    });
+
+    let filtered = recentReports;
 
     // Apply status filter
     if (statusFilter !== 'all') {
@@ -255,12 +272,19 @@ export default function OfficialDashboard() {
   };
 
   const getStatusCounts = () => {
+    // Calculate counts from recent reports only (last 2 days)
+    const recentReports = reports.filter(report => {
+      if (!report.createdAt) return false;
+      const reportDate = report.createdAt.toDate ? report.createdAt.toDate() : new Date(report.createdAt.seconds * 1000);
+      return isWithinLastDays(reportDate, 2);
+    });
+
     const counts = {
-      total: reports.length,
-      pending: reports.filter(r => r.status === 'new').length,
-      reviewing: reports.filter(r => r.status === 'under_review' || r.status === 'reviewing').length,
-      approved: reports.filter(r => r.status === 'approved').length,
-      rejected: reports.filter(r => r.status === 'rejected').length,
+      total: recentReports.length,
+      pending: recentReports.filter(r => r.status === 'new').length,
+      reviewing: recentReports.filter(r => r.status === 'under_review' || r.status === 'reviewing').length,
+      approved: recentReports.filter(r => r.status === 'approved').length,
+      rejected: recentReports.filter(r => r.status === 'rejected').length,
     };
     return counts;
   };
@@ -351,7 +375,7 @@ export default function OfficialDashboard() {
             <div>
               <CardTitle className="text-lg sm:text-xl">Official Command Center</CardTitle>
               <CardDescription className="text-sm">
-                Review and manage all incoming coastal hazard reports.
+                Recent reports from the last 2 days. View all historical reports in "All Reports" section.
               </CardDescription>
             </div>
             <Button 

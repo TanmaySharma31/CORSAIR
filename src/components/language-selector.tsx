@@ -36,20 +36,19 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const getFlag = (langCode: string): string => {
     const flags: Record<string, string> = {
       'en': '🇺🇸', // English
-      'hi': '��', // Hindi - India
-      'bn': '��', // Bengali - India
-      'ta': '��', // Tamil - India
-      'te': '��', // Telugu - India
+      'hi': '🇮🇳', // Hindi - India
+      'bn': '🇮🇳', // Bengali - India
+      'ta': '🇮🇳', // Tamil - India
+      'te': '🇮🇳', // Telugu - India
       'ml': '🇮🇳', // Malayalam - India
-      'kn': '��', // Kannada - India
-      'gu': '��', // Gujarati - India
-      'mr': '��', // Marathi - India
-      'or': '��', // Odia - India
-      'ur': '��', // Urdu - Pakistan (also spoken in India)
-      'pa': '🇮�', // Punjabi - India
+      'kn': '🇮🇳', // Kannada - India
+      'gu': '🇮🇳', // Gujarati - India
+      'mr': '🇮🇳', // Marathi - India
+      'or': '🇮🇳', // Odia - India
+      'ur': '🇵🇰', // Urdu - Pakistan (also spoken in India)
+      'pa': '🇮🇳', // Punjabi - India
       'as': '🇮🇳', // Assamese - India
-      'kok': '��', // Konkani - India
-      'tcy': '��', // Tulu - India
+      // Removed: kok (Konkani) and tcy (Tulu) - not supported by Google Translate API
     };
     return flags[langCode] || '🌐';
   };

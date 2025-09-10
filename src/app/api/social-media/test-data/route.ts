@@ -31,16 +31,16 @@ export async function GET() {
 
   const mockPosts = [
     {
-      id: 'test1',
-      text: 'High tide warning issued for coastal areas. Residents advised to move vehicles to higher ground. #CoastalFlooding #Safety',
+      id: 'reddit1',
+      text: 'High tide warning issued for coastal areas. Residents advised to move vehicles to higher ground. Saw flooding on Beach Road this morning. #CoastalFlooding #Safety',
       created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
       author: {
-        username: 'NWS_Coast',
-        name: 'National Weather Service - Coast',
-        location: 'Miami, FL'
+        username: 'weather_watcher_FL',
+        name: 'Florida Weather Watcher',
+        location: 'r/weather'
       },
       location: {
-        type: 'city',
+        type: 'subreddit',
         name: 'Miami Beach, Florida'
       },
       sentiment: 'Negative' as const,
@@ -48,54 +48,30 @@ export async function GET() {
       urgency: 'high' as const,
       hazard_type: 'high_tide',
       metrics: {
-        retweet_count: 156,
-        like_count: 342,
-        reply_count: 67
+        upvotes: 156,
+        comments: 67,
+        score: 342
       },
       processed_at: new Date().toISOString(),
-      source: 'twitter'
+      source: 'reddit',
+      url: 'https://reddit.com/r/weather/comments/example1'
     },
     {
-      id: 'test2',
-      text: 'Beautiful sunset at the beach tonight! Perfect weather for evening walks. Love our coastline! 🌅',
-      created_at: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(), // 4 hours ago
+      id: 'news1',
+      text: 'NOAA Issues Storm Surge Watch for Gulf Coast Communities. Residents in low-lying areas should prepare for possible evacuation as tropical storm approaches.',
+      created_at: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(), // 3 hours ago
       author: {
-        username: 'beachwalker2024',
-        name: 'Sarah Johnson',
-        location: 'Santa Monica, CA'
+        username: 'NOAA_Weather',
+        name: 'NOAA National Weather Service',
+        location: 'Government Alert'
       },
       location: {
-        type: 'city', 
-        name: 'Santa Monica, California'
-      },
-      sentiment: 'Positive' as const,
-      polarity: 0.8,
-      urgency: 'low' as const,
-      hazard_type: 'none',
-      metrics: {
-        retweet_count: 12,
-        like_count: 89,
-        reply_count: 15
-      },
-      processed_at: new Date().toISOString(),
-      source: 'twitter'
-    },
-    {
-      id: 'test3',
-      text: 'Storm surge watch in effect for the next 24 hours. Coastal communities should prepare for possible flooding.',
-      created_at: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(), // 6 hours ago
-      author: {
-        username: 'emergency_alert',
-        name: 'Emergency Management',
-        location: 'Houston, TX'
-      },
-      location: {
-        type: 'city',
-        name: 'Galveston, Texas'
+        type: 'government',
+        name: 'Gulf Coast, Texas'
       },
       sentiment: 'Negative' as const,
       polarity: -0.5,
-      urgency: 'medium' as const,
+      urgency: 'high' as const,
       hazard_type: 'storm_surge',
       metrics: {
         retweet_count: 234,
@@ -103,7 +79,84 @@ export async function GET() {
         reply_count: 45
       },
       processed_at: new Date().toISOString(),
-      source: 'twitter'
+      source: 'government'
+    },
+    {
+      id: 'reddit2',
+      text: 'Beautiful sunset at the beach tonight! Perfect weather for evening walks. Love our coastline! 🌅 No storms in sight.',
+      created_at: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(), // 4 hours ago
+      author: {
+        username: 'beachwalker2024',
+        name: 'Santa Monica Local',
+        location: 'r/CoastalEngineering'
+      },
+      location: {
+        type: 'subreddit', 
+        name: 'Santa Monica, California'
+      },
+      sentiment: 'Positive' as const,
+      polarity: 0.8,
+      urgency: 'low' as const,
+      hazard_type: 'none',
+      metrics: {
+        upvotes: 89,
+        comments: 15,
+        score: 12
+      },
+      processed_at: new Date().toISOString(),
+      source: 'reddit',
+      url: 'https://reddit.com/r/CoastalEngineering/comments/example2'
+    },
+    {
+      id: 'news2',
+      text: 'CNN Weather: Hurricane tracking northeast, coastal erosion expected along Outer Banks. Beach access roads may flood during high tide.',
+      created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(), // 5 hours ago
+      author: {
+        username: 'CNN_Weather',
+        name: 'CNN Weather Team',
+        location: 'News Source'
+      },
+      location: {
+        type: 'news',
+        name: 'Outer Banks, North Carolina'
+      },
+      sentiment: 'Negative' as const,
+      polarity: -0.4,
+      urgency: 'medium' as const,
+      hazard_type: 'hurricane',
+      metrics: {
+        retweet_count: 180,
+        like_count: 95,
+        reply_count: 32
+      },
+      processed_at: new Date().toISOString(),
+      source: 'news'
+    },
+    {
+      id: 'reddit3',
+      text: 'r/flooding: Anyone else seeing the beach erosion getting worse this year? The dunes are really taking a beating. Climate change is real.',
+      created_at: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(), // 6 hours ago
+      author: {
+        username: 'coastal_scientist',
+        name: 'Marine Science Student',
+        location: 'r/flooding'
+      },
+      location: {
+        type: 'subreddit',
+        name: 'Cape Cod, Massachusetts'
+      },
+      sentiment: 'Negative' as const,
+      polarity: -0.2,
+      urgency: 'medium' as const,
+      hazard_type: 'beach_erosion',
+      metrics: {
+        upvotes: 45,
+        comments: 28,
+        score: 73
+      },
+      processed_at: new Date().toISOString(),
+      source: 'reddit',
+      url: 'https://reddit.com/r/flooding/comments/example3'
     }
   ];
 
@@ -114,6 +167,6 @@ export async function GET() {
       analytics: mockAnalytics,
       count: mockPosts.length
     },
-    message: 'Mock data for testing - replace with real social media monitoring data'
+    message: 'FREE monitoring demo data - Reddit, News RSS, Government sources (No API costs!)'
   });
 }

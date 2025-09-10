@@ -27,6 +27,7 @@ import { collection, query, where, orderBy, onSnapshot, Timestamp, doc, updateDo
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Translated as TranslatedText } from '@/hooks/use-translated-text';
+import { calculateDistance, isWithinLastDays, getCurrentLocation } from '@/lib/location-utils';
 
 interface ApprovedReport {
   id: string;
@@ -57,6 +58,7 @@ interface AlertData {
 
 export default function AnalystDashboard() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [reports, setReports] = useState<ApprovedReport[]>([]);
   const [filteredReports, setFilteredReports] = useState<ApprovedReport[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,11 +79,32 @@ export default function AnalystDashboard() {
   });
   const [issuingAlert, setIssuingAlert] = useState(false);
 
-  // Authentication
+  // Authentication and location
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
       setLoading(false);
+      
+      // Get user location for analysts
+      if (user) {
+        try {
+          const location = await getCurrentLocation();
+          setUserLocation(location);
+          // Save location to localStorage for future use
+          localStorage.setItem('userLocation', JSON.stringify(location));
+        } catch (error) {
+          console.error('Error getting user location:', error);
+          // Try to use saved location
+          const savedLocation = localStorage.getItem('userLocation');
+          if (savedLocation) {
+            try {
+              setUserLocation(JSON.parse(savedLocation));
+            } catch (e) {
+              console.error('Error parsing saved location:', e);
+            }
+          }
+        }
+      }
     });
     return () => unsubscribe();
   }, []);
@@ -140,10 +163,32 @@ export default function AnalystDashboard() {
     return fetchReports();
   }, [currentUser]);
 
-  // Filter reports
+  // Filter reports with location (100km radius) and time (last 2 days) constraints
   useEffect(() => {
     let filtered = reports;
 
+    // Apply location filter for analysts (100km radius)
+    if (userLocation) {
+      filtered = filtered.filter(report => {
+        if (!report.location) return false;
+        const distance = calculateDistance(
+          userLocation.lat,
+          userLocation.lng,
+          report.location.lat,
+          report.location.lng
+        );
+        return distance <= 100; // 100km radius
+      });
+    }
+
+    // Apply time filter (last 2 days)
+    filtered = filtered.filter(report => {
+      if (!report.approvedAt) return false;
+      const reportDate = report.approvedAt.toDate ? report.approvedAt.toDate() : new Date(report.approvedAt.seconds * 1000);
+      return isWithinLastDays(reportDate, 2);
+    });
+
+    // Apply search filter
     if (searchTerm) {
       filtered = filtered.filter(report =>
         report.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -152,10 +197,12 @@ export default function AnalystDashboard() {
       );
     }
 
+    // Apply severity filter
     if (severityFilter !== 'all') {
       filtered = filtered.filter(report => report.severity === severityFilter);
     }
 
+    // Apply alert filter
     if (alertFilter === 'issued') {
       filtered = filtered.filter(report => report.alertIssued);
     } else if (alertFilter === 'not-issued') {
@@ -163,7 +210,7 @@ export default function AnalystDashboard() {
     }
 
     setFilteredReports(filtered);
-  }, [reports, searchTerm, severityFilter, alertFilter]);
+  }, [reports, searchTerm, severityFilter, alertFilter, userLocation]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -343,7 +390,19 @@ export default function AnalystDashboard() {
                 <TranslatedText text="Analyst Dashboard" />
               </CardTitle>
               <CardDescription className="text-sm">
-                <TranslatedText text="Review approved reports and issue alerts for coastal hazards." />
+                <TranslatedText text="Review recent approved reports within 100km radius (last 2 days). View all reports in 'All Reports' section." />
+                {userLocation && (
+                  <div className="mt-2 text-xs text-green-600 flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    Location-based filtering active ({userLocation.lat.toFixed(3)}, {userLocation.lng.toFixed(3)})
+                  </div>
+                )}
+                {!userLocation && (
+                  <div className="mt-2 text-xs text-orange-600 flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    Location access needed for radius filtering
+                  </div>
+                )}
               </CardDescription>
             </div>
             <Button 

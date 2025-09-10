@@ -20,7 +20,8 @@ import {
   MapPin,
   Clock,
   Heart,
-  Repeat2
+  Repeat2,
+  ExternalLink
 } from 'lucide-react';
 
 interface SocialMediaPost {
@@ -41,12 +42,16 @@ interface SocialMediaPost {
   urgency: 'high' | 'medium' | 'low';
   hazard_type: string;
   metrics: {
-    retweet_count: number;
-    like_count: number;
-    reply_count: number;
+    retweet_count?: number;
+    like_count?: number;
+    reply_count?: number;
+    upvotes?: number;
+    comments?: number;
+    score?: number;
   };
   processed_at: string;
   source: string;
+  url?: string;
 }
 
 interface Analytics {
@@ -86,25 +91,58 @@ export default function OfficialSocialMediaFeed() {
       const response = await fetch('/api/social-media/data');
       const result = await response.json();
       
-      if (result.success) {
-        setPosts(result.data.posts);
-        setAnalytics(result.data.analytics);
+      console.log('Social media API response:', result);
+      
+      if (result.success && result.data) {
+        // Ensure posts is always an array
+        const postsArray = Array.isArray(result.data.posts) ? result.data.posts : [];
+        console.log('Posts received:', postsArray.length, postsArray);
+        setPosts(postsArray);
+        setAnalytics(result.data.analytics || null);
+      } else {
+        console.log('No data received, setting empty arrays');
+        // Set default empty values if no data
+        setPosts([]);
+        setAnalytics(null);
       }
     } catch (error) {
       console.error('Error fetching social media data:', error);
+      // Set default empty values on error
+      setPosts([]);
+      setAnalytics(null);
     } finally {
       setLoading(false);
     }
   };
 
+  // Test API connectivity
+  const testAPI = async () => {
+    try {
+      console.log('Testing API connectivity...');
+      
+      // Test the test-data endpoint directly
+      const testResponse = await fetch('/api/social-media/test-data');
+      const testResult = await testResponse.json();
+      console.log('Test API response:', testResult);
+      
+      if (testResult.success && testResult.data && testResult.data.posts) {
+        setPosts(testResult.data.posts);
+        setAnalytics(testResult.data.analytics);
+        console.log('Manually loaded test data:', testResult.data.posts.length, 'posts');
+      }
+    } catch (error) {
+      console.error('API test failed:', error);
+    }
+  };
   // Monitor social media with Python service
   const startMonitoring = async () => {
     setMonitoring(true);
     try {
       const keywords = [
-        'coastal flooding', 'tsunami warning', 'high tide', 'storm surge',
-        'beach erosion', 'sea level rise', 'marine pollution', 'oil spill',
-        'rip current', 'coral bleaching', 'coastal damage', 'shore erosion'
+        'cyclone india', 'mumbai flooding', 'chennai floods', 'kerala monsoon',
+        'odisha cyclone', 'west bengal storm', 'gujarat coast', 'goa beaches',
+        'bay of bengal', 'arabian sea', 'monsoon warning', 'coastal erosion india',
+        'tsunami warning india', 'storm surge india', 'imd weather', 'india meteorological'
       ];
 
       const response = await fetch('/api/social-media/monitor', {
@@ -116,10 +154,17 @@ export default function OfficialSocialMediaFeed() {
       });
 
       const result = await response.json();
+      console.log('Monitor API response:', result);
       
       if (result.success) {
-        setPosts(result.tweets);
-        setAnalytics(result.analytics);
+        if (result.tweets && Array.isArray(result.tweets)) {
+          setPosts(result.tweets);
+        }
+        if (result.analytics) {
+          setAnalytics(result.analytics);
+        }
+        // Also refresh the regular data after monitoring
+        await fetchSocialMediaData();
       } else {
         console.error('Monitoring failed:', result.message);
       }
@@ -138,17 +183,18 @@ export default function OfficialSocialMediaFeed() {
 
   // Filter posts based on search and platform
   useEffect(() => {
-    let filtered = posts;
+    // Ensure posts is an array before filtering
+    let filtered = Array.isArray(posts) ? [...posts] : [];
 
     if (platformFilter !== 'all') {
-      filtered = filtered.filter(post => post.source === platformFilter);
+      filtered = filtered.filter(post => post?.source === platformFilter);
     }
 
-    if (searchTerm) {
+    if (searchTerm && searchTerm.trim()) {
       filtered = filtered.filter(post =>
-        post.text.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        post.author.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        post.hazard_type.toLowerCase().includes(searchTerm.toLowerCase())
+        (post?.text || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (post?.author?.username || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (post?.hazard_type || '').toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -186,12 +232,27 @@ export default function OfficialSocialMediaFeed() {
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
             <div>
-              <CardTitle className="text-lg sm:text-xl">Social Media Monitoring</CardTitle>
+              <CardTitle className="text-lg sm:text-xl flex items-center gap-2">
+                FREE Social Media Monitoring
+                <Badge className="bg-green-100 text-green-800 text-xs">$0 Cost</Badge>
+                <Badge className="bg-blue-100 text-blue-800 text-xs">
+                  {posts ? posts.length : 0} Posts
+                </Badge>
+              </CardTitle>
               <CardDescription className="text-sm">
-                Monitor social media platforms for coastal hazard reports and public sentiment.
+                Monitor Indian coastal areas: Reddit communities (r/mumbai, r/chennai, r/kerala), Indian news sources, and weather alerts - completely FREE!
               </CardDescription>
             </div>
             <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={testAPI}
+                className="self-start sm:self-auto"
+              >
+                <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
+                <span className="text-xs sm:text-sm">Test API</span>
+              </Button>
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -302,10 +363,13 @@ export default function OfficialSocialMediaFeed() {
             <Select value={platformFilter} onValueChange={setPlatformFilter}>
               <SelectTrigger className="w-full sm:w-[180px] h-9 sm:h-10 text-sm">
                 <Filter className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                <SelectValue placeholder="Filter by platform" />
+                <SelectValue placeholder="Filter by source" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Platforms</SelectItem>
+                <SelectItem value="all">All Sources</SelectItem>
+                <SelectItem value="reddit">Reddit Communities</SelectItem>
+                <SelectItem value="news">News RSS Feeds</SelectItem>
+                <SelectItem value="government">Government Alerts</SelectItem>
                 <SelectItem value="twitter">Twitter/X</SelectItem>
                 <SelectItem value="facebook">Facebook</SelectItem>
                 <SelectItem value="instagram">Instagram</SelectItem>
@@ -318,9 +382,12 @@ export default function OfficialSocialMediaFeed() {
       {/* Social Media Posts */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg sm:text-xl">Recent Social Media Activity</CardTitle>
+          <CardTitle className="text-lg sm:text-xl flex items-center gap-2">
+            Recent Social Media Activity
+            <ExternalLink className="w-4 h-4 text-blue-500" />
+          </CardTitle>
           <CardDescription className="text-sm">
-            Posts and mentions related to coastal hazards from social media monitoring
+            Posts and mentions related to Indian coastal hazards from social media monitoring. Click any post to view the original source.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -329,17 +396,24 @@ export default function OfficialSocialMediaFeed() {
               <RefreshCcw className="h-8 w-8 mx-auto text-gray-400 mb-4 animate-spin" />
               <p className="text-gray-500">Loading social media data...</p>
             </div>
-          ) : filteredPosts.length === 0 ? (
+          ) : (filteredPosts && filteredPosts.length === 0) ? (
             <div className="text-center py-8 sm:py-12">
               <MessageSquare className="w-8 h-8 sm:w-12 sm:h-12 mx-auto text-gray-400 mb-4" />
               <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">No Social Media Posts Found</h3>
               <p className="text-gray-500 mb-4 text-sm sm:text-base px-4">
-                {posts.length === 0 
+                {(posts && posts.length === 0) 
                   ? 'Click "Start Monitor" to begin collecting social media data about coastal hazards.'
                   : 'No posts match your current search criteria.'
                 }
               </p>
-              {posts.length === 0 && (
+              <div className="mb-4 p-4 bg-blue-50 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  Debug Info: Posts array length: {posts ? posts.length : 'undefined'}, 
+                  Filtered posts: {filteredPosts ? filteredPosts.length : 'undefined'},
+                  Loading: {loading ? 'true' : 'false'}
+                </p>
+              </div>
+              {(posts && posts.length === 0) && (
                 <Button onClick={startMonitoring} disabled={monitoring}>
                   <Eye className="w-4 h-4 mr-2" />
                   Start Monitoring
@@ -348,8 +422,25 @@ export default function OfficialSocialMediaFeed() {
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredPosts.map((post) => (
-                <Card key={post.id} className="border-l-4 border-l-blue-500">
+              {(filteredPosts || []).map((post) => (
+                <Card 
+                  key={post.id} 
+                  className="border-l-4 border-l-blue-500 hover:shadow-lg hover:border-l-blue-600 transition-all duration-200 cursor-pointer group"
+                  onClick={() => {
+                    if (post.url) {
+                      window.open(post.url, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && post.url) {
+                      e.preventDefault();
+                      window.open(post.url, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
+                  tabIndex={post.url ? 0 : -1}
+                  role={post.url ? "button" : undefined}
+                  aria-label={post.url ? `Open post: ${post.text.substring(0, 100)}...` : undefined}
+                >
                   <CardContent className="p-4">
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                       <div className="flex-1">
@@ -363,9 +454,15 @@ export default function OfficialSocialMediaFeed() {
                           <Badge variant="outline">
                             {formatHazardType(post.hazard_type)}
                           </Badge>
+                          {post.url && (
+                            <Badge variant="outline" className="text-blue-600 hover:text-blue-800">
+                              <ExternalLink className="w-3 h-3 mr-1" />
+                              Click to view
+                            </Badge>
+                          )}
                         </div>
                         
-                        <p className="text-gray-700 mb-3 text-sm sm:text-base leading-relaxed">
+                        <p className="text-gray-700 mb-3 text-sm sm:text-base leading-relaxed group-hover:text-gray-900 transition-colors">
                           {post.text}
                         </p>
                         
@@ -389,15 +486,15 @@ export default function OfficialSocialMediaFeed() {
                         <div className="flex items-center gap-4 text-xs sm:text-sm text-gray-500">
                           <div className="flex items-center">
                             <Heart className="w-3 h-3 mr-1" />
-                            <span>{post.metrics.like_count}</span>
+                            <span>{post.metrics.like_count || post.metrics.upvotes || 0}</span>
                           </div>
                           <div className="flex items-center">
                             <Repeat2 className="w-3 h-3 mr-1" />
-                            <span>{post.metrics.retweet_count}</span>
+                            <span>{post.metrics.retweet_count || post.metrics.score || 0}</span>
                           </div>
                           <div className="flex items-center">
                             <MessageSquare className="w-3 h-3 mr-1" />
-                            <span>{post.metrics.reply_count}</span>
+                            <span>{post.metrics.reply_count || post.metrics.comments || 0}</span>
                           </div>
                         </div>
                       </div>

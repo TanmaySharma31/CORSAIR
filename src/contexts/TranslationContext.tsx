@@ -34,8 +34,9 @@ const SUPPORTED_LANGUAGES = [
   { code: 'ur', name: 'Urdu', nativeName: 'اردو' },
   { code: 'pa', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ' },
   { code: 'as', name: 'Assamese', nativeName: 'অসমীয়া' },
-  { code: 'kok', name: 'Konkani', nativeName: 'कोंकणी' },
-  { code: 'tcy', name: 'Tulu', nativeName: 'ತುಳು' },
+  // Note: Konkani (kok) and Tulu (tcy) temporarily removed due to Google Translate API limitations
+  // { code: 'kok', name: 'Konkani', nativeName: 'कोंकणी' },
+  // { code: 'tcy', name: 'Tulu', nativeName: 'ತುಳು' },
 ];
 
 // Cache for translations to avoid repeated API calls

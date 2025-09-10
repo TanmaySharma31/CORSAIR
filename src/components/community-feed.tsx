@@ -12,6 +12,7 @@ import { auth, db } from '@/lib/firebase';
 import { collection, query, where, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
+import OfficialSocialMediaFeed from '@/components/official-social-media-feed-new';
 
 interface CommunityReport {
   id: string;
@@ -276,15 +277,7 @@ export default function CommunityFeed() {
                         </TabsContent>
                         
                         <TabsContent value="social" className="space-y-4 mt-4 sm:mt-6">
-                            <div className="text-center py-8 sm:py-12">
-                                <MessageCircle className="h-8 w-8 sm:h-12 sm:w-12 mx-auto text-gray-400 mb-4" />
-                                <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">
-                                    <TranslatedText text="No Social Media Activity" />
-                                </h3>
-                                <p className="text-gray-600 text-sm sm:text-base px-4">
-                                    <TranslatedText text="Social media posts about coastal hazards will appear here." />
-                                </p>
-                            </div>
+                            <OfficialSocialMediaFeed />
                         </TabsContent>
                     </Tabs>
                 </CardContent>

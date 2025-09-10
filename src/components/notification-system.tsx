@@ -1,14 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Bell, AlertTriangle, X, MapPin, User, Clock } from 'lucide-react';
+import { Bell, AlertTriangle, X, MapPin, User, Clock, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Translated as TranslatedText } from '@/hooks/use-translated-text';
+import { useToast } from '@/hooks/use-toast';
 import { auth, db } from '@/lib/firebase';
-import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, Timestamp, addDoc } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, Timestamp, addDoc, deleteDoc, getDocs } from 'firebase/firestore';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 
 interface Notification {
@@ -34,6 +36,8 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
+  const [isClearing, setIsClearing] = useState(false);
+  const { toast } = useToast();
 
   // Authentication listener
   useEffect(() => {
@@ -151,6 +155,65 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
     window.open(url, '_blank');
   };
 
+  const clearOldNotifications = async () => {
+    if (!currentUser || !userRole) return;
+    
+    setIsClearing(true);
+    try {
+      // Calculate date 5 days ago
+      const fiveDaysAgo = new Date();
+      fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
+      const fiveDaysAgoTimestamp = Timestamp.fromDate(fiveDaysAgo);
+      
+      // Query all notifications for this user role first (to avoid composite index requirement)
+      const notificationsRef = collection(db, 'notifications');
+      const userNotificationsQuery = query(
+        notificationsRef,
+        where('targetRoles', 'array-contains', userRole)
+      );
+      
+      const querySnapshot = await getDocs(userNotificationsQuery);
+      
+      // Filter old notifications on client side
+      const oldNotificationDocs = querySnapshot.docs.filter(doc => {
+        const data = doc.data();
+        return data.timestamp && data.timestamp.toDate() < fiveDaysAgo;
+      });
+      
+      // Delete old notifications
+      const deletePromises = oldNotificationDocs.map(doc => deleteDoc(doc.ref));
+      await Promise.all(deletePromises);
+      
+      const clearedCount = oldNotificationDocs.length;
+      console.log(`✅ Cleared ${clearedCount} old notifications`);
+      
+      // Show success toast
+      if (clearedCount > 0) {
+        toast({
+          title: "Notifications Cleared",
+          description: `Successfully cleared ${clearedCount} notifications older than 5 days.`,
+          variant: "default",
+        });
+      } else {
+        toast({
+          title: "No Old Notifications",
+          description: "No notifications older than 5 days found to clear.",
+          variant: "default",
+        });
+      }
+      
+    } catch (error) {
+      console.error('❌ Error clearing old notifications:', error);
+      toast({
+        title: "Error",
+        description: "Failed to clear old notifications. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
   if (!userRole || !['analyst', 'official'].includes(userRole)) {
     console.log('🚫 NotificationSystem not rendering - invalid role:', userRole);
     return null;
@@ -165,33 +228,7 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
 
   return (
     <>
-                  {/* Notification Bell Button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                // Test button to create a notification
-                try {
-                  await addDoc(collection(db, 'notifications'), {
-                    type: 'TEST_ALERT',
-                    title: 'Test Notification',
-                    message: 'This is a test notification to verify the system is working.',
-                    targetRoles: [userRole],
-                    priority: 'MEDIUM',
-                    timestamp: Timestamp.now(),
-                    read: false
-                  });
-                  console.log('✅ Test notification created');
-                } catch (error) {
-                  console.error('❌ Error creating test notification:', error);
-                }
-              }}
-              className="mr-2 bg-green-600 text-white hover:bg-green-700"
-            >
-              Test
-            </Button>
-            
-            {/* Notification Bell Button */}
+      {/* Notification Bell Button */}
       <div className="relative">
         <Button
           variant="outline"
@@ -220,6 +257,31 @@ export default function NotificationSystem({ userRole }: NotificationSystemProps
                   {unreadCount} <TranslatedText text="new" />
                 </Badge>
               )}
+              <div className="ml-auto">
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={clearOldNotifications}
+                        disabled={isClearing}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        {isClearing ? (
+                          <TranslatedText text="Clearing..." />
+                        ) : (
+                          <TranslatedText text="Clear Old" />
+                        )}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p><TranslatedText text="Clear notifications older than 5 days" /></p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
             </DialogTitle>
           </DialogHeader>
           

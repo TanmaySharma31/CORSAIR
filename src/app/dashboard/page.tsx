@@ -5,7 +5,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2, MessageSquare } from 'lucide-react';
+import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2, MessageSquare, FileText } from 'lucide-react';
 import React from 'react';
 import {
   SidebarProvider,
@@ -27,8 +27,10 @@ import CommunityFeed from '@/components/community-feed';
 import LiveMap from '@/components/live-map';
 import MyReports from '@/components/my-reports';
 import OfficialDashboard from '@/components/official-dashboard';
-import OfficialSocialMediaFeed from '@/components/official-social-media-feed';
+import OfficialSocialMediaFeed from '@/components/official-social-media-feed-new';
+import SocialMediaManagement from '@/components/social-media-management';
 import AnalystDashboard from '@/components/analyst-dashboard';
+import AllReports from '@/components/all-reports';
 import { LanguageSelector } from '@/components/language-selector';
 import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 import { auth, db } from '@/lib/firebase';
@@ -124,9 +126,23 @@ function Dashboard() {
     </div>
   );
 
+  const CitizenSocialMediaView = () => (
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold mb-2">
+          <TranslatedText text="Social Media Updates" />
+        </h1>
+        <p className="text-gray-600">
+          <TranslatedText text="Stay informed with real-time social media updates about coastal hazards and emergencies in your area." />
+        </p>
+      </div>
+      <OfficialSocialMediaFeed />
+    </div>
+  );
+
   const OfficialSocialMediaView = () => (
     <div className="p-4 sm:p-6 lg:p-8">
-        <OfficialSocialMediaFeed />
+        <SocialMediaManagement />
     </div>
   );
 
@@ -135,6 +151,12 @@ function Dashboard() {
   const AnalystDashboardView = () => (
      <div className="p-4 sm:p-6 lg:p-8">
         <AnalystDashboard />
+    </div>
+  );
+
+  const AllReportsView = () => (
+    <div className="p-4 sm:p-6 lg:p-8">
+      <AllReports />
     </div>
   );
 
@@ -205,8 +227,17 @@ function Dashboard() {
       return <MyReportsView />;
     }
 
+    if (activeView === 'all-reports') {
+      return <AllReportsView />;
+    }
+
     if (activeView === 'social-media') {
-      return <OfficialSocialMediaView />;
+      // Different social media views based on role
+      if (userData?.role === 'citizen') {
+        return <CitizenSocialMediaView />;
+      } else {
+        return <OfficialSocialMediaView />;
+      }
     }
     
     switch (userData?.role) {
@@ -248,6 +279,12 @@ function Dashboard() {
         ...baseItems,
         {
           href: '#',
+          icon: MessageSquare,
+          label: 'Social Media',
+          view: 'social-media'
+        },
+        {
+          href: '#',
           icon: Megaphone,
           label: 'My Reports',
           view: 'reports'
@@ -261,8 +298,14 @@ function Dashboard() {
         {
           href: '#',
           icon: ShieldAlertIcon,
-          label: 'All Reports',
+          label: 'Recent Reports',
           view: 'reports'
+        },
+        {
+          href: '#',
+          icon: FileText,
+          label: 'All Reports',
+          view: 'all-reports'
         },
         {
           href: '#',
@@ -280,6 +323,12 @@ function Dashboard() {
           icon: BarChart2,
           label: 'Analytics',
           view: 'analytics'
+        },
+        {
+          href: '#',
+          icon: FileText,
+          label: 'All Reports',
+          view: 'all-reports'
         }
       ]
     }
@@ -333,15 +382,25 @@ function Dashboard() {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="flex h-12 sm:h-14 items-center justify-between border-b bg-background px-3 sm:px-4">
-          <div className="flex items-center gap-2">
+        <header className="flex flex-col sm:flex-row h-16 sm:h-20 items-center justify-between border-b bg-gradient-to-r from-slate-50 to-blue-50 px-3 sm:px-6 shadow-sm">
+          {/* Left side with sidebar trigger and welcome message */}
+          <div className="flex items-center gap-3 sm:w-auto w-full justify-between sm:justify-start">
             <SidebarTrigger className="lg:hidden" />
-            <h2 className="text-sm sm:text-base lg:text-lg font-semibold truncate">
-             <TranslatedText text="Welcome" />, {userData?.name || 'User'}!
-            </h2>
+            {/* Welcome Message - moved to left side with bigger size */}
+            <div className="flex items-center gap-2">
+              <span className="text-xl sm:text-2xl lg:text-3xl font-playfair font-medium text-slate-600">
+                <TranslatedText text="Welcome" />
+              </span>
+              <span className="text-2xl sm:text-3xl lg:text-4xl font-dancing font-bold text-blue-600">
+                {userData?.name || 'User'}
+              </span>
+              <span className="text-xl sm:text-2xl lg:text-3xl font-playfair font-medium text-slate-600">!</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {/* Notification System for Analysts and Officials */}
+
+          {/* Right side content with notifications */}
+          <div className="flex items-center gap-3 sm:w-auto w-full justify-end sm:justify-end">
+            {/* Notifications moved back to right side */}
             {(userData?.role === 'analyst' || userData?.role === 'official') && (
               <NotificationSystem userRole={userData?.role} />
             )}
@@ -357,8 +416,8 @@ function Dashboard() {
         {/* SOS Emergency Button - only show for citizens */}
         {userData?.role === 'citizen' && <SOSEmergencyButton />}
         
-        {/* Emergency Alert System - show for all users */}
-        <EmergencyAlertSystem userRole={userData?.role} onMapView={handleAlertMapView} />
+        {/* Emergency Alert System - only show for citizens */}
+        {userData?.role === 'citizen' && <EmergencyAlertSystem userRole={userData?.role} onMapView={handleAlertMapView} />}
       </SidebarInset>
     </SidebarProvider>
   );
