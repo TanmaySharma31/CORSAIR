@@ -443,8 +443,41 @@ export default function OfficialDashboard() {
           ) : (
             <div className="space-y-4">
               {filteredReports.map((report) => (
-                <Card key={report.id} className="border-l-4 border-l-orange-500">
+                <Card key={report.id} className="border-l-4 border-l-orange-500 relative">
                   <CardContent className="p-3 sm:p-4">
+                    {/* Top Action Buttons - Prominent Position */}
+                    {(report.status === 'new' || report.status === 'under_review') && (
+                      <div className="flex justify-end gap-2 mb-3 p-2 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
+                        <div className="flex items-center text-sm font-medium text-gray-600 mr-auto">
+                          <AlertTriangle className="w-4 h-4 mr-2" />
+                          Action Required
+                        </div>
+                        <Button
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 shadow-md hover:shadow-lg transition-all"
+                          onClick={() => {
+                            setSelectedReport(report);
+                            setActionType('approve');
+                          }}
+                        >
+                          <ThumbsUp className="w-4 h-4 mr-2" />
+                          ✅ APPROVE
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 shadow-md hover:shadow-lg transition-all"
+                          onClick={() => {
+                            setSelectedReport(report);
+                            setActionType('reject');
+                          }}
+                        >
+                          <ThumbsDown className="w-4 h-4 mr-2" />
+                          ❌ REJECT
+                        </Button>
+                      </div>
+                    )}
+
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-3 gap-2">
                       <div className="flex-1">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
@@ -495,84 +528,114 @@ export default function OfficialDashboard() {
                       )}
                     </div>
 
-                    {/* Photo Preview */}
+                    {/* Photo Preview with Overlay Action Buttons */}
                     {report.photoUrl && (
                       <div className="mb-4">
-                        <img 
-                          src={report.photoUrl} 
-                          alt="Report evidence"
-                          className="w-full max-w-md h-32 sm:h-48 object-cover rounded-lg border cursor-pointer hover:opacity-90 transition-opacity"
-                          loading="lazy"
-                          onClick={() => window.open(report.photoUrl, '_blank')}
-                        />
+                        <div className="relative group">
+                          <img 
+                            src={report.photoUrl} 
+                            alt="Report evidence"
+                            className="w-full max-w-md h-48 sm:h-56 object-cover rounded-lg border-2 border-gray-200 cursor-pointer hover:opacity-90 transition-all duration-200 shadow-sm hover:shadow-md"
+                            loading="lazy"
+                            onClick={() => window.open(report.photoUrl, '_blank')}
+                          />
+                          
+                          {/* Overlay Action Buttons on Photo */}
+                          {(report.status === 'new' || report.status === 'under_review') && (
+                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded-lg">
+                              <div className="absolute top-3 right-3 flex gap-2">
+                                <Button
+                                  size="sm"
+                                  className="bg-green-600 hover:bg-green-700 text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105 opacity-90 hover:opacity-100"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedReport(report);
+                                    setActionType('approve');
+                                  }}
+                                >
+                                  <ThumbsUp className="w-3 h-3 mr-1" />
+                                  APPROVE
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  className="bg-red-600 hover:bg-red-700 text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105 opacity-90 hover:opacity-100"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedReport(report);
+                                    setActionType('reject');
+                                  }}
+                                >
+                                  <ThumbsDown className="w-3 h-3 mr-1" />
+                                  REJECT
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Click to enlarge indicator */}
+                          <div className="absolute bottom-2 right-2 bg-black bg-opacity-60 text-white px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Eye className="w-3 h-3 inline mr-1" />
+                            Click to enlarge
+                          </div>
+                          
+                          {/* Status overlay for completed actions */}
+                          {(report.status === 'approved' || report.status === 'rejected') && (
+                            <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-white font-bold text-sm shadow-lg ${
+                              report.status === 'approved' ? 'bg-green-600' : 'bg-red-600'
+                            }`}>
+                              {report.status === 'approved' ? '✅ APPROVED' : '❌ REJECTED'}
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">Evidence photo - Click to view full size</p>
                       </div>
                     )}
 
-                    {/* Action Buttons */}
+                    {/* Secondary Action Buttons - Additional Options */}
                     {report.status === 'new' && (
-                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-yellow-600 border-yellow-200 hover:bg-yellow-50 text-xs sm:text-sm"
-                          onClick={() => handleStatusUpdate(report.id, 'under_review')}
-                        >
-                          <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                          Mark as Reviewing
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-green-600 border-green-200 hover:bg-green-50 text-xs sm:text-sm"
-                          onClick={() => {
-                            setSelectedReport(report);
-                            setActionType('approve');
-                          }}
-                        >
-                          <ThumbsUp className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                          Approve
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-red-600 border-red-200 hover:bg-red-50 text-xs sm:text-sm"
-                          onClick={() => {
-                            setSelectedReport(report);
-                            setActionType('reject');
-                          }}
-                        >
-                          <ThumbsDown className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                          Reject
-                        </Button>
+                      <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t-2 border-gray-100">
+                        <div className="flex gap-2 w-full justify-center">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-yellow-600 border-yellow-300 hover:bg-yellow-50 hover:border-yellow-400 transition-colors text-xs sm:text-sm"
+                            onClick={() => handleStatusUpdate(report.id, 'under_review')}
+                          >
+                            <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                            Mark as Under Review
+                          </Button>
+                        </div>
                       </div>
                     )}
 
                     {report.status === 'under_review' && (
-                      <div className="flex gap-2 pt-2 border-t">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-green-600 border-green-200 hover:bg-green-50"
-                          onClick={() => {
-                            setSelectedReport(report);
-                            setActionType('approve');
-                          }}
-                        >
-                          <ThumbsUp className="w-4 h-4 mr-1" />
-                          Approve
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="text-red-600 border-red-200 hover:bg-red-50"
-                          onClick={() => {
-                            setSelectedReport(report);
-                            setActionType('reject');
-                          }}
-                        >
-                          <ThumbsDown className="w-4 h-4 mr-1" />
-                          Reject
-                        </Button>
+                      <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t-2 border-yellow-200 bg-yellow-50 px-3 py-2 rounded-lg">
+                        <div className="flex items-center justify-center text-sm text-yellow-700 font-medium">
+                          <Clock className="w-4 h-4 mr-2" />
+                          <span>Currently Under Review - Use buttons above photo to approve/reject</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Status Display for Completed Actions */}
+                    {(report.status === 'approved' || report.status === 'rejected') && (
+                      <div className={`flex items-center justify-center py-3 px-4 mt-3 rounded-lg ${
+                        report.status === 'approved' 
+                          ? 'bg-green-50 border border-green-200 text-green-700' 
+                          : 'bg-red-50 border border-red-200 text-red-700'
+                      }`}>
+                        {report.status === 'approved' ? (
+                          <>
+                            <CheckCircle className="w-5 h-5 mr-2" />
+                            <span className="font-medium">✅ Report Approved & Published</span>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="w-5 h-5 mr-2" />
+                            <span className="font-medium">❌ Report Rejected</span>
+                          </>
+                        )}
                       </div>
                     )}
                   </CardContent>
@@ -583,24 +646,71 @@ export default function OfficialDashboard() {
         </CardContent>
       </Card>
 
-      {/* Confirmation Dialog */}
+      {/* Enhanced Confirmation Dialog */}
       <AlertDialog open={!!selectedReport && !!actionType} onOpenChange={() => {
         setSelectedReport(null);
         setActionType(null);
       }}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {actionType === 'approve' ? 'Approve Report' : 'Reject Report'}
+            <AlertDialogTitle className="flex items-center gap-2">
+              {actionType === 'approve' ? (
+                <>
+                  <CheckCircle className="w-5 h-5 text-green-600" />
+                  Approve Report
+                </>
+              ) : (
+                <>
+                  <XCircle className="w-5 h-5 text-red-600" />
+                  Reject Report
+                </>
+              )}
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to {actionType} this coastal hazard report?
-              {actionType === 'approve' && ' This will mark it as verified and add it to the official database.'}
-              {actionType === 'reject' && ' This action will mark the report as invalid.'}
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                Are you sure you want to <strong>{actionType}</strong> this coastal hazard report?
+              </p>
+              {selectedReport && (
+                <div className="bg-gray-50 p-3 rounded-lg text-sm space-y-1">
+                  <p><strong>Event:</strong> {selectedReport.eventType?.replace(/-/g, ' ').replace(/_/g, ' ')}</p>
+                  <p><strong>Reporter:</strong> {selectedReport.userName || 'Unknown'}</p>
+                  <p><strong>Date:</strong> {formatDate(selectedReport.createdAt)}</p>
+                </div>
+              )}
+              <div className={`p-3 rounded-lg text-sm ${
+                actionType === 'approve' 
+                  ? 'bg-green-50 text-green-800 border border-green-200' 
+                  : 'bg-red-50 text-red-800 border border-red-200'
+              }`}>
+                {actionType === 'approve' && (
+                  <>
+                    <p className="font-medium">✅ If approved:</p>
+                    <ul className="list-disc list-inside mt-1 space-y-1">
+                      <li>Report will be marked as verified</li>
+                      <li>Added to the official database</li>
+                      <li>Visible on the live map</li>
+                      <li>May trigger community alerts</li>
+                    </ul>
+                  </>
+                )}
+                {actionType === 'reject' && (
+                  <>
+                    <p className="font-medium">❌ If rejected:</p>
+                    <ul className="list-disc list-inside mt-1 space-y-1">
+                      <li>Report will be marked as invalid</li>
+                      <li>Will not appear on public map</li>
+                      <li>No alerts will be triggered</li>
+                      <li>Reporter will be notified</li>
+                    </ul>
+                  </>
+                )}
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="bg-gray-100 hover:bg-gray-200">
+              Cancel
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (selectedReport && actionType) {
@@ -608,9 +718,23 @@ export default function OfficialDashboard() {
                   handleStatusUpdate(selectedReport.id, status);
                 }
               }}
-              className={actionType === 'approve' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}
+              className={`transition-colors ${
+                actionType === 'approve' 
+                  ? 'bg-green-600 hover:bg-green-700 text-white' 
+                  : 'bg-red-600 hover:bg-red-700 text-white'
+              }`}
             >
-              {actionType === 'approve' ? 'Approve Report' : 'Reject Report'}
+              {actionType === 'approve' ? (
+                <>
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  ✅ Approve Report
+                </>
+              ) : (
+                <>
+                  <XCircle className="w-4 h-4 mr-2" />
+                  ❌ Reject Report
+                </>
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -333,12 +333,6 @@ function Dashboard() {
         ...baseItems,
         {
           href: '#',
-          icon: ShieldAlertIcon,
-          label: 'Recent Reports',
-          view: 'reports'
-        },
-        {
-          href: '#',
           icon: FileText,
           label: 'All Reports',
           view: 'all-reports'
