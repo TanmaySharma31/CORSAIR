@@ -57,9 +57,34 @@ The CORSAIR Social Media Integration provides real-time monitoring and analysis 
 ./quick-setup-social-media.sh
 ```
 
-### 2. Configure API Keys
+### 2. Twitter Integration Setup
 
-#### Twitter API Setup
+#### Option 1: Demo Mode (Recommended for Development)
+The system includes a built-in demo mode that provides realistic ocean hazard tweets for development and testing:
+
+```python
+from backend.scraper import OceanHazardAnalyzer
+
+# Initialize analyzer with demo data
+analyzer = OceanHazardAnalyzer()
+tweets = analyzer.search_ocean_hazards(use_mock_data=True)
+
+# Process and display results
+for tweet in tweets[:5]:
+    print(f"User: @{tweet.handle}")
+    print(f"Content: {tweet.content}")
+    print(f"Sentiment: {tweet.sentiment_label} (Score: {tweet.sentiment_score:.2f})")
+    print(f"Category: {tweet.hazard_category}")
+```
+
+Demo data includes realistic scenarios for:
+- Tsunami warnings
+- Hurricane updates
+- Coastal flooding
+- Marine pollution
+- Climate change effects
+
+#### Option 2: API Setup (Production)
 1. Visit [Twitter Developer Portal](https://developer.twitter.com)
 2. Create a new app and get Bearer Token
 3. Create `python-services/.env`:
@@ -111,15 +136,45 @@ python social_media_monitor.py
 ```
 
 ### `/api/social-media/test-data`
-**GET** - Get test data for development
+**GET** - Get demo ocean hazard data
 ```json
 {
   "success": true,
   "data": {
-    "posts": [...],
-    "analytics": {...}
+    "posts": [
+      {
+        "username": "OceanWatch",
+        "handle": "oceanwatch",
+        "content": "Massive tsunami warning issued for Pacific coast. Waves up to 15 feet expected. Evacuate immediately! #tsunami #safety",
+        "timestamp": "2024-09-10 14:30",
+        "sentiment": {
+          "label": "negative",
+          "score": -0.75,
+          "confidence": 0.85
+        },
+        "hazard_category": "tsunami",
+        "metrics": {
+          "retweets": 1200,
+          "likes": 2500,
+          "replies": 300
+        }
+      }
+    ],
+    "analytics": {
+      "sentiment_distribution": {
+        "negative": 60,
+        "neutral": 25,
+        "positive": 15
+      },
+      "hazard_categories": {
+        "tsunami": 15,
+        "storms": 20,
+        "flooding": 10,
+        "erosion": 5
+      }
+    }
   },
-  "message": "Mock data for testing"
+  "message": "Demo ocean hazard data for testing"
 }
 ```
 
@@ -237,6 +292,23 @@ Using TextBlob for sentiment classification:
 
 ## Troubleshooting
 
+### Demo Data Generation
+
+The system includes a `MockDataGenerator` class that provides realistic ocean hazard tweets for development and testing:
+
+```python
+from backend.scraper import MockDataGenerator
+
+# Generate 20 mock tweets
+mock_tweets = MockDataGenerator.generate_mock_tweets(num_tweets=20)
+
+# Process mock tweets
+for tweet in mock_tweets:
+    print(f"Author: {tweet['username']}")
+    print(f"Content: {tweet['content']}")
+    print(f"Engagement: {tweet['likes']} likes, {tweet['retweets']} retweets")
+```
+
 ### Common Issues
 
 #### 1. Python Service Not Starting
@@ -274,6 +346,267 @@ python social_media_monitor.py --debug
 
 # Test with specific keywords
 python social_media_monitor.py "tsunami,flooding"
+```
+
+## Demo Data Integration Guide
+
+### Setup Demo Environment
+
+1. **Install Required Packages**
+```bash
+pip install selenium webdriver-manager fake-useragent beautifulsoup4 requests pandas textblob
+```
+
+2. **Import Demo Components**
+```python
+from backend.scraper import (
+    OceanHazardAnalyzer,
+    MockDataGenerator,
+    OceanHazardTweet
+)
+```
+
+3. **Initialize Demo System**
+```python
+# Create analyzer with demo mode
+analyzer = OceanHazardAnalyzer()
+
+# Generate demo data
+demo_tweets = analyzer.search_ocean_hazards(
+    max_tweets_per_keyword=15,
+    use_mock_data=True
+)
+```
+
+### Available Demo Data Types
+
+1. **Emergency Alerts**
+```python
+# Example emergency tweet
+{
+    'username': 'OceanWatch',
+    'content': 'URGENT: Tsunami warning for Pacific coast...',
+    'hazard_category': 'tsunami',
+    'sentiment_label': 'negative',
+    'urgency': 'high'
+}
+```
+
+2. **Status Updates**
+```python
+# Example status update
+{
+    'username': 'CoastGuard',
+    'content': 'Storm surge levels decreasing. Monitoring continues...',
+    'hazard_category': 'storms',
+    'sentiment_label': 'neutral',
+    'urgency': 'medium'
+}
+```
+
+3. **Recovery Reports**
+```python
+# Example recovery tweet
+{
+    'username': 'MarineRescue',
+    'content': 'Cleanup operations successful. Beach areas secured...',
+    'hazard_category': 'pollution',
+    'sentiment_label': 'positive',
+    'urgency': 'low'
+}
+```
+
+### Using Demo Data in Development
+
+1. **Basic Demo Data Retrieval**
+```python
+def get_demo_hazard_data():
+    analyzer = OceanHazardAnalyzer()
+    tweets = analyzer.search_ocean_hazards(use_mock_data=True)
+    return tweets
+
+# Usage
+demo_data = get_demo_hazard_data()
+```
+
+2. **Custom Demo Data Generation**
+```python
+def generate_custom_demo(num_tweets=20, hazard_type=None):
+    mock_gen = MockDataGenerator()
+    tweets = mock_gen.generate_mock_tweets(num_tweets)
+    
+    if hazard_type:
+        tweets = [t for t in tweets if t['hazard_category'] == hazard_type]
+    
+    return tweets
+
+# Usage
+tsunami_data = generate_custom_demo(10, 'tsunami')
+```
+
+3. **Demo Data Analysis**
+```python
+def analyze_demo_data(tweets):
+    # Group by hazard type
+    hazard_groups = {}
+    for tweet in tweets:
+        category = tweet.hazard_category
+        if category not in hazard_groups:
+            hazard_groups[category] = []
+        hazard_groups[category].append(tweet)
+    
+    # Calculate statistics
+    analysis = {
+        'total_tweets': len(tweets),
+        'by_category': {
+            category: len(tweets) 
+            for category, tweets in hazard_groups.items()
+        },
+        'sentiment': {
+            'positive': len([t for t in tweets if t.sentiment_label == 'positive']),
+            'negative': len([t for t in tweets if t.sentiment_label == 'negative']),
+            'neutral': len([t for t in tweets if t.sentiment_label == 'neutral'])
+        }
+    }
+    
+    return analysis
+
+# Usage
+demo_analysis = analyze_demo_data(demo_data)
+```
+
+### Demo Data Categories
+
+The demo system provides realistic data for these hazard categories:
+
+1. **Natural Disasters**
+   - Tsunamis
+   - Hurricanes
+   - Storm surges
+   - Earthquakes
+
+2. **Environmental Hazards**
+   - Marine pollution
+   - Oil spills
+   - Red tides
+   - Beach erosion
+
+3. **Climate Effects**
+   - Sea level rise
+   - Coral bleaching
+   - Ocean warming
+   - Marine heatwaves
+
+### Demo Data Integration Examples
+
+1. **API Endpoint Integration**
+```python
+from fastapi import FastAPI
+from backend.scraper import OceanHazardAnalyzer
+
+app = FastAPI()
+
+@app.get("/api/demo/hazards")
+async def get_hazard_data():
+    analyzer = OceanHazardAnalyzer()
+    tweets = analyzer.search_ocean_hazards(use_mock_data=True)
+    return {
+        "success": True,
+        "data": [tweet.__dict__ for tweet in tweets]
+    }
+```
+
+2. **Frontend Integration**
+```typescript
+// React component example
+const HazardFeed: React.FC = () => {
+    const [hazards, setHazards] = useState<HazardTweet[]>([]);
+
+    useEffect(() => {
+        fetch('/api/demo/hazards')
+            .then(res => res.json())
+            .then(data => setHazards(data.data));
+    }, []);
+
+    return (
+        <div className="hazard-feed">
+            {hazards.map(hazard => (
+                <HazardCard
+                    key={hazard.tweet_id}
+                    data={hazard}
+                />
+            ))}
+        </div>
+    );
+};
+```
+
+3. **Data Visualization**
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+def visualize_demo_data(tweets):
+    df = pd.DataFrame([tweet.__dict__ for tweet in tweets])
+    
+    # Create visualizations
+    plt.figure(figsize=(12, 6))
+    
+    # Hazard distribution
+    df['hazard_category'].value_counts().plot(kind='bar')
+    plt.title('Hazard Type Distribution')
+    plt.show()
+    
+    # Sentiment analysis
+    df['sentiment_label'].value_counts().plot(kind='pie')
+    plt.title('Sentiment Distribution')
+    plt.show()
+
+# Usage
+demo_tweets = get_demo_hazard_data()
+visualize_demo_data(demo_tweets)
+```
+
+### Best Practices for Demo Data
+
+1. **Development Workflow**
+   - Use demo data during initial development
+   - Test all features with demo data first
+   - Validate UI components with various data scenarios
+
+2. **Testing Scenarios**
+   - Test with different volumes of data
+   - Include edge cases in mock data
+   - Verify handling of all hazard types
+
+3. **Demo Data Maintenance**
+   - Regularly update mock data patterns
+   - Keep demo content realistic and relevant
+   - Maintain consistent data structure
+
+### Transitioning to Production
+
+When ready to move from demo to production:
+
+1. **Data Source Switch**
+```python
+def get_hazard_data(use_demo=False):
+    analyzer = OceanHazardAnalyzer()
+    if use_demo:
+        return analyzer.search_ocean_hazards(use_mock_data=True)
+    else:
+        return analyzer.search_ocean_hazards(use_mock_data=False)
+```
+
+2. **Configuration Management**
+```python
+# config.py
+ENVIRONMENT = 'development'  # or 'production'
+USE_DEMO_DATA = ENVIRONMENT == 'development'
+
+# usage
+demo_mode = config.USE_DEMO_DATA
+hazard_data = get_hazard_data(use_demo=demo_mode)
 ```
 
 ## Performance Optimization

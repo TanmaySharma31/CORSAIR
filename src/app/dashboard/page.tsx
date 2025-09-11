@@ -5,6 +5,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { RedditHazardFeed } from '@/components/reddit-hazard-feed';
 import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2, MessageSquare, FileText } from 'lucide-react';
 import React from 'react';
 import {
@@ -136,7 +137,22 @@ function Dashboard() {
           <TranslatedText text="Stay informed with real-time social media updates about coastal hazards and emergencies in your area." />
         </p>
       </div>
-      <OfficialSocialMediaFeed />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div>
+          <h2 className="text-xl font-semibold mb-4">
+            <TranslatedText text="Official Updates" />
+          </h2>
+          <OfficialSocialMediaFeed />
+        </div>
+        <div>
+          <h2 className="text-xl font-semibold mb-4">
+            <TranslatedText text="Reddit Ocean Hazard Alerts" />
+          </h2>
+          <div className="bg-white rounded-lg shadow">
+            <RedditHazardFeed />
+          </div>
+        </div>
+      </div>
     </div>
   );
 

@@ -93,12 +93,27 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
 
     } catch (error: unknown) {
         console.error('Sign up error:', error);
-        const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred during sign-up.";
-        toast({
-            variant: "destructive",
-            title: "Sign up failed",
-            description: errorMessage,
-        });
+        
+        // Handle Firebase auth/email-already-in-use error
+        if (error instanceof Error && error.message.includes('auth/email-already-in-use')) {
+            form.setError('email', { 
+                type: 'manual', 
+                message: 'This email address is already registered. Please try logging in instead.' 
+            });
+            toast({
+                variant: "destructive",
+                title: "Email already registered",
+                description: "This email address is already in use. Please use a different email or try logging in.",
+            });
+        } else {
+            // Handle other errors
+            const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred during sign-up.";
+            toast({
+                variant: "destructive",
+                title: "Sign up failed",
+                description: errorMessage,
+            });
+        }
     } finally {
         setLoading(false);
     }
