@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RedditHazardFeed } from '@/components/reddit-hazard-feed';
 import { CorsairIcon } from '@/components/icons/corsair-icon';
-import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2, MessageSquare, FileText } from 'lucide-react';
+import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2, MessageSquare, FileText, TrendingUp } from 'lucide-react';
 import React from 'react';
 import {
   SidebarProvider,
@@ -196,6 +196,174 @@ function Dashboard() {
     </div>
   );
 
+  const PredictionView = () => {
+    const [csvData, setCsvData] = useState<string[][]>([]);
+    const [isRunning, setIsRunning] = useState(false);
+    const [isLoaded, setIsLoaded] = useState(false);
+
+    // Load the existing CSV file on component mount
+    useEffect(() => {
+      const loadCsvData = async () => {
+        try {
+          const response = await fetch('/forecast_output.csv');
+          const text = await response.text();
+          const rows = text.split('\n').map(row => row.split(','));
+          setCsvData(rows.filter(row => row.length > 1 && row[0].trim())); // Filter out empty rows
+          setIsLoaded(true);
+        } catch (error) {
+          console.error('Error loading CSV:', error);
+          // If file not found, show sample data
+          const sampleData = [
+            ['isobaricInhPa', 'relative_humidity', 'wind_u_component', 'wind_v_component', 'relative_vorticity', 'mean_sea_level_pressure', 'geopotential'],
+            ['471.82474', '33.010223', '13.359538', '1.2443981', '-1.9197025e-05', '1014.6556', '70669.086'],
+            ['494.01715', '31.877258', '12.137999', '1.3075905', '-1.7752476e-05', '1014.50323', '65815.14'],
+            ['518.2325', '32.620655', '12.311841', '0.9808252', '-1.4187687e-05', '1014.60236', '61974.562']
+          ];
+          setCsvData(sampleData);
+          setIsLoaded(true);
+        }
+      };
+      
+      loadCsvData();
+    }, []);
+
+    const handleRun = () => {
+      setIsRunning(true);
+      // Just for show - simulate processing
+      setTimeout(() => {
+        setIsRunning(false);
+      }, 2000);
+    };
+
+    const handleDownload = () => {
+      if (csvData.length === 0) return;
+      
+      // Create downloadable CSV content
+      const csvContent = csvData.map(row => row.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'forecast_output.csv';
+      a.click();
+      window.URL.revokeObjectURL(url);
+    };
+
+    return (
+      <div className="p-4 sm:p-6 lg:p-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-blue-600" />
+              <TranslatedText text="Coastal Hazard Predictions" />
+            </CardTitle>
+            <CardDescription>
+              <TranslatedText text="Run predictions and download ocean hazard analysis data." />
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {/* Action Buttons */}
+              <div className="flex gap-4">
+                <Button
+                  onClick={handleRun}
+                  disabled={isRunning}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {isRunning ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                      <TranslatedText text="Running..." />
+                    </>
+                  ) : (
+                    <>
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      <TranslatedText text="Run Prediction" />
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {/* CSV Data Display */}
+              {isLoaded && csvData.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-lg font-semibold flex items-center gap-2">
+                    <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <TranslatedText text="Weather Forecast Output Data" />
+                  </h3>
+                  
+                  <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4">
+                    <div className="flex items-center gap-2">
+                      <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <span className="text-sm font-medium text-gray-700">forecast_output.csv</span>
+                      <span className="text-xs text-gray-500">({csvData.length - 1} records)</span>
+                    </div>
+                    
+                    <Button
+                      onClick={handleDownload}
+                      size="sm"
+                      className="h-7 px-3 text-xs bg-blue-600 hover:bg-blue-700 rounded-md"
+                    >
+                      <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3" />
+                      </svg>
+                      Download
+                    </Button>
+                  </div>
+
+                  <div className="border rounded-lg overflow-hidden bg-white shadow-sm">
+                    <div className="max-h-96 overflow-auto">
+                      <table className="w-full">
+                        <thead className="bg-gray-50 sticky top-0">
+                          <tr>
+                            {csvData[0]?.map((header, index) => (
+                              <th key={index} className="px-3 py-2 text-left text-xs font-medium text-gray-700 border-b border-gray-200 uppercase tracking-wider">
+                                {header.trim()}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-200">
+                          {csvData.slice(1, 26).map((row, rowIndex) => ( // Show first 25 rows
+                            <tr key={rowIndex} className={rowIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                              {row.map((cell, cellIndex) => (
+                                <td key={cellIndex} className="px-3 py-2 text-xs text-gray-900 border-r border-gray-100 last:border-r-0">
+                                  <div className="max-w-xs truncate" title={cell.trim()}>
+                                    {cell.trim()}
+                                  </div>
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {csvData.length > 26 && (
+                      <div className="p-3 bg-gray-100 text-sm text-gray-600 text-center border-t">
+                        <TranslatedText text={`Showing 25 of ${csvData.length - 1} records. Click Download to get the complete dataset.`} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {!isLoaded && (
+                <div className="flex items-center justify-center p-8 text-gray-500">
+                  <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-600 border-t-transparent mr-3"></div>
+                  <TranslatedText text="Loading data..." />
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
   const AuthStatusCheck = () => (
      <div className="p-4 sm:p-6 lg:p-8 pt-0">
         <Card>
@@ -276,6 +444,10 @@ function Dashboard() {
       }
     }
     
+    if (activeView === 'prediction') {
+      return <PredictionView />;
+    }
+    
     switch (userData?.role) {
       case 'citizen':
         return <CitizenDashboard />;
@@ -305,6 +477,12 @@ function Dashboard() {
         icon: Map,
         label: 'Live Map',
         view: 'map'
+      },
+      {
+        href: '#',
+        icon: TrendingUp,
+        label: 'Prediction',
+        view: 'prediction'
       }
     ];
     
