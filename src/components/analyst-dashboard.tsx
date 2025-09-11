@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import {
   Users,
   Siren,
   Eye,
+  X,
   Filter,
   Search
 } from 'lucide-react';
@@ -28,6 +29,8 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 import { calculateDistance, isWithinLastDays, getCurrentLocation } from '@/lib/location-utils';
+import { safeUpdateAlert } from '@/lib/firestore-utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface ApprovedReport {
   id: string;
@@ -54,9 +57,17 @@ interface AlertData {
   location: { lat: number; lng: number };
   issuedBy: string;
   issuedAt: any;
+  active?: boolean;
+  endedAt?: any;
+  endedBy?: string;
 }
 
-export default function AnalystDashboard() {
+interface AnalystDashboardProps {
+  onMapView?: (alertLocation: { lat: number; lng: number; radius: number }) => void;
+}
+
+export default function AnalystDashboard({ onMapView }: AnalystDashboardProps = {}) {
+  const { toast } = useToast();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [reports, setReports] = useState<ApprovedReport[]>([]);
@@ -78,6 +89,7 @@ export default function AnalystDashboard() {
     radius: 15
   });
   const [issuingAlert, setIssuingAlert] = useState(false);
+  const [activeAlerts, setActiveAlerts] = useState<any[]>([]);
 
   // Authentication and location
   useEffect(() => {
@@ -109,16 +121,75 @@ export default function AnalystDashboard() {
     return () => unsubscribe();
   }, []);
 
+  // Manual refresh function for active alerts
+  const refreshActiveAlerts = useCallback(() => {
+    if (!currentUser) return;
+
+    const alertsRef = collection(db, 'emergencyAlerts');
+    const q = query(
+      alertsRef,
+      where('issuedBy', '==', currentUser.email),
+      where('active', '==', true)
+    );
+
+    // Force a one-time fetch to refresh the list
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const alerts: any[] = [];
+      snapshot.forEach((doc) => {
+        alerts.push({ id: doc.id, ...doc.data() });
+      });
+      alerts.sort((a, b) => {
+        const aTime = a.issuedAt?.toDate ? a.issuedAt.toDate().getTime() : 0;
+        const bTime = b.issuedAt?.toDate ? b.issuedAt.toDate().getTime() : 0;
+        return bTime - aTime;
+      });
+      setActiveAlerts(alerts);
+      
+      // Unsubscribe immediately after one update since this is just a refresh
+      unsubscribe();
+    });
+  }, [currentUser]);
+
+  // Fetch active alerts issued by current analyst
+  useEffect(() => {
+    if (!currentUser) return;
+
+    const alertsRef = collection(db, 'emergencyAlerts');
+    const q = query(
+      alertsRef,
+      where('issuedBy', '==', currentUser.email),
+      where('active', '==', true)
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const alerts: any[] = [];
+      snapshot.forEach((doc) => {
+        alerts.push({ id: doc.id, ...doc.data() });
+      });
+      // Sort by issuedAt manually to avoid requiring composite index
+      alerts.sort((a, b) => {
+        const aTime = a.issuedAt?.toDate ? a.issuedAt.toDate().getTime() : 0;
+        const bTime = b.issuedAt?.toDate ? b.issuedAt.toDate().getTime() : 0;
+        return bTime - aTime; // Most recent first
+      });
+      setActiveAlerts(alerts);
+    });
+
+    return () => unsubscribe();
+  }, [currentUser]);
+
   // Fetch approved reports with photos
   useEffect(() => {
     if (!currentUser) return;
 
-      const fetchReports = () => {
-        const reportsRef = collection(db, 'reports');
-        const q = query(
-          reportsRef,
-          where('status', '==', 'approved')
-        );      const unsubscribe = onSnapshot(q, (snapshot) => {
+    const fetchReports = () => {
+      const reportsRef = collection(db, 'reports');
+      const q = query(
+        reportsRef,
+        where('status', '==', 'approved')
+      );
+      
+      const unsubscribe = onSnapshot(q, (snapshot) => {
         const fetchedReports: ApprovedReport[] = [];
         
         snapshot.forEach((doc) => {
@@ -155,6 +226,13 @@ export default function AnalystDashboard() {
         });
         
         setReports(fetchedReports);
+        
+        console.log('Analyst Dashboard: Final reports loaded:', {
+          totalReports: fetchedReports.length,
+          reportsWithoutAlerts: fetchedReports.filter(r => !r.alertIssued).length,
+          reportsWithAlerts: fetchedReports.filter(r => r.alertIssued).length,
+          sampleReport: fetchedReports[0]
+        });
       });
 
       return () => unsubscribe();
@@ -167,7 +245,7 @@ export default function AnalystDashboard() {
   useEffect(() => {
     let filtered = reports;
 
-    // Apply location filter for analysts (100km radius)
+    // Apply location filter for analysts (500km radius for testing - was 100km)
     if (userLocation) {
       filtered = filtered.filter(report => {
         if (!report.location) return false;
@@ -177,8 +255,11 @@ export default function AnalystDashboard() {
           report.location.lat,
           report.location.lng
         );
-        return distance <= 100; // 100km radius
+        console.log(`Distance check: Report at (${report.location.lat}, ${report.location.lng}) is ${distance.toFixed(1)}km from user at (${userLocation.lat}, ${userLocation.lng})`);
+        return distance <= 500; // Increased to 500km radius for testing
       });
+    } else {
+      console.log('No user location available - showing all reports');
     }
 
     // Apply time filter (last 2 days)
@@ -210,6 +291,14 @@ export default function AnalystDashboard() {
     }
 
     setFilteredReports(filtered);
+    
+    console.log('Analyst Dashboard: Filtering applied:', {
+      originalCount: reports.length,
+      filteredCount: filtered.length,
+      filters: { searchTerm, severityFilter, alertFilter },
+      userLocation: userLocation ? `Available (${userLocation.lat.toFixed(4)}, ${userLocation.lng.toFixed(4)})` : 'Not available',
+      locationFilterApplied: !!userLocation
+    });
   }, [reports, searchTerm, severityFilter, alertFilter, userLocation]);
 
   const handleRefresh = async () => {
@@ -273,19 +362,20 @@ export default function AnalystDashboard() {
         radius: alertForm.radius,
         location: selectedReport.location,
         issuedBy: currentUser.email || 'Unknown Analyst',
-        issuedAt: Timestamp.now()
+        issuedAt: Timestamp.now(),
+        active: true
       };
 
       await addDoc(collection(db, 'alerts'), alertData);
 
-      // Create emergency alert for location-based notifications (15km radius)
+      // Create emergency alert for location-based notifications
       const emergencyAlertData = {
         id: `emergency_${Date.now()}`,
-        title: `${alertForm.alertType} Alert`,
+        title: `${alertForm.alertType.charAt(0).toUpperCase() + alertForm.alertType.slice(1)} Alert`,
         message: alertForm.message,
-        severity: alertForm.severity,
+        severity: alertForm.severity.toUpperCase(),
         location: selectedReport.location,
-        radius: Math.max(alertForm.radius, 15000), // At least 15km or user-specified radius
+        radius: alertForm.radius * 1000, // Convert km to meters for circle display
         issuedBy: currentUser.email || 'Unknown Analyst',
         issuedAt: Timestamp.now(),
         active: true,
@@ -417,7 +507,71 @@ export default function AnalystDashboard() {
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
+        
+        {/* Active Alerts Section */}
+        {activeAlerts.length > 0 && (
+          <CardContent className="pt-0">
+            <div className="mb-4 p-4 bg-orange-50 border-l-4 border-orange-500 rounded-r-lg">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-semibold text-orange-800 flex items-center gap-2">
+                  <Siren className="w-4 h-4" />
+                  <TranslatedText text="Your Active Alerts" /> ({activeAlerts.length})
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={refreshActiveAlerts}
+                  className="text-orange-700 border-orange-300 hover:bg-orange-100"
+                >
+                  <RefreshCcw className="w-3 h-3 mr-1" />
+                  <TranslatedText text="Refresh" />
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {activeAlerts.map((alert) => (
+                  <div key={alert.id} className="flex items-center justify-between p-3 bg-white border border-orange-200 rounded-lg">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Badge variant="outline" className="text-xs bg-orange-100 text-orange-800 border-orange-300">
+                          {alert.severity}
+                        </Badge>
+                        <Badge variant="outline" className="text-xs bg-blue-100 text-blue-800 border-blue-300">
+                          {(alert.radius / 1000).toFixed(1)}km radius
+                        </Badge>
+                      </div>
+                      <p className="text-sm font-medium text-gray-900">{alert.title}</p>
+                      <p className="text-xs text-gray-600 line-clamp-2">{alert.message}</p>
+                    </div>
+                    <div className="flex items-center gap-2 ml-3">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          console.log('🗺️ View Map clicked, alert data:', alert);
+                          if (onMapView && alert.location) {
+                            const mapData = {
+                              lat: alert.location.lat,
+                              lng: alert.location.lng,
+                              radius: alert.radius || 1000
+                            };
+                            console.log('🗺️ Sending map data:', mapData);
+                            onMapView(mapData);
+                          } else {
+                            console.warn('❌ onMapView or alert.location missing:', { onMapView: !!onMapView, location: alert.location });
+                          }
+                        }}
+                        className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                      >
+                        <MapPin className="w-3 h-3 mr-1" />
+                        <TranslatedText text="View Map" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        )}        <CardContent>
           {/* Filters and Search */}
           <div className="flex flex-col sm:flex-row gap-4 mb-6">
             <div className="flex-1">

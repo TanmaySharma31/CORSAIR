@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RedditHazardFeed } from '@/components/reddit-hazard-feed';
+import { CorsairIcon } from '@/components/icons/corsair-icon';
 import { ShieldAlert, LayoutDashboard, LogOut, Map, Megaphone, ShieldAlert as ShieldAlertIcon, BarChart2, MessageSquare, FileText } from 'lucide-react';
 import React from 'react';
 import {
@@ -80,6 +81,24 @@ function Dashboard() {
     return () => unsubscribe();
   }, [router]);
 
+  // Handle URL parameters for alert map view
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const view = urlParams.get('view');
+    const alertLat = urlParams.get('alertLat');
+    const alertLng = urlParams.get('alertLng');
+    const alertRadius = urlParams.get('alertRadius');
+
+    if (view === 'live-map' && alertLat && alertLng && alertRadius) {
+      setActiveView('live-map');
+      setAlertLocation({
+        lat: parseFloat(alertLat),
+        lng: parseFloat(alertLng),
+        radius: parseInt(alertRadius)
+      });
+    }
+  }, []);
+
   const handleLogout = async () => {
     try {
       console.log('Logging out user...');
@@ -99,8 +118,9 @@ function Dashboard() {
   };
 
   const handleAlertMapView = (location: { lat: number; lng: number; radius: number }) => {
+    console.log('🗺️ Setting alert location for map view:', location);
     setAlertLocation(location);
-    setActiveView('map');
+    setActiveView('live-map'); // Fixed: was 'map', should be 'live-map' to match the check
   };
   
   const CitizenDashboard = () => (
@@ -166,7 +186,7 @@ function Dashboard() {
 
   const AnalystDashboardView = () => (
      <div className="p-4 sm:p-6 lg:p-8">
-        <AnalystDashboard />
+        <AnalystDashboard onMapView={handleAlertMapView} />
     </div>
   );
 
@@ -235,7 +255,7 @@ function Dashboard() {
     if (loading) return <p className="p-8">Loading dashboard...</p>;
     
     // Handle view switching
-    if (activeView === 'map') {
+    if (activeView === 'map' || activeView === 'live-map') {
       return <LiveMapView />;
     }
     
@@ -364,9 +384,8 @@ function Dashboard() {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <div className="flex items-center gap-2 p-2">
-            <ShieldAlert className="w-8 h-8 text-primary" />
-            <span className="text-lg font-semibold">CORSAIR</span>
+          <div className="flex items-center justify-center p-2">
+            <CorsairIcon className="w-10 h-10" width={40} height={40} />
           </div>
         </SidebarHeader>
         <SidebarContent>
@@ -407,7 +426,7 @@ function Dashboard() {
               <span className="text-xl sm:text-2xl lg:text-3xl font-playfair font-medium text-slate-600">
                 <TranslatedText text="Welcome" />
               </span>
-              <span className="text-2xl sm:text-3xl lg:text-4xl font-dancing font-bold text-blue-600">
+              <span className="text-2xl sm:text-3xl lg:text-4xl font-dancing font-bold" style={{ color: '#4169E1' }}>
                 {userData?.name || 'User'}
               </span>
               <span className="text-xl sm:text-2xl lg:text-3xl font-playfair font-medium text-slate-600">!</span>

@@ -27,6 +27,11 @@ const dancing = Dancing_Script({
 export const metadata: Metadata = {
   title: 'CORSAIR',
   description: 'A unified platform for reporting and monitoring ocean hazards in real-time.',
+  icons: {
+    icon: '/corsair-icon.png',
+    shortcut: '/corsair-icon.png',
+    apple: '/corsair-icon.png',
+  },
 };
 
 export default function RootLayout({

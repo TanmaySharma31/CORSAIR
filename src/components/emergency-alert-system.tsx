@@ -9,6 +9,7 @@ import { Translated as TranslatedText } from '@/hooks/use-translated-text';
 import { auth, db } from '@/lib/firebase';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc, Timestamp } from 'firebase/firestore';
 import { onAuthStateChanged, User } from 'firebase/auth';
+import { safeUpdateAlert } from '@/lib/firestore-utils';
 
 interface EmergencyAlert {
   id: string;
@@ -108,8 +109,7 @@ export default function EmergencyAlertSystem({ userRole, onMapView }: EmergencyA
     const alertsRef = collection(db, 'emergencyAlerts');
     const q = query(
       alertsRef,
-      where('active', '==', true),
-      orderBy('issuedAt', 'desc')
+      where('active', '==', true)
     );
 
     const unsubscribe = onSnapshot(q, 
@@ -128,32 +128,39 @@ export default function EmergencyAlertSystem({ userRole, onMapView }: EmergencyA
           const alert: EmergencyAlert = {
             id: doc.id,
             title: data.title || 'Emergency Alert',
-          message: data.message || '',
-          location: data.location || { lat: 0, lng: 0 },
-          radius: data.radius || 15, // Default 15km radius
-          severity: data.severity || 'MEDIUM',
-          issuedBy: data.issuedBy || 'Emergency Services',
-          issuedAt: data.issuedAt,
-          expiresAt: data.expiresAt,
-          status: data.status || 'active',
-          alertType: data.alertType || 'GENERAL',
-          affectedArea: data.affectedArea
-        };
+            message: data.message || '',
+            location: data.location || { lat: 0, lng: 0 },
+            radius: data.radius || 15, // Default 15km radius
+            severity: data.severity || 'MEDIUM',
+            issuedBy: data.issuedBy || 'Emergency Services',
+            issuedAt: data.issuedAt,
+            expiresAt: data.expiresAt,
+            status: data.status || 'active',
+            alertType: data.alertType || 'GENERAL',
+            affectedArea: data.affectedArea
+          };
 
-        // Check if user is within the alert radius
-        const distance = calculateDistance(
-          userLocation.lat,
-          userLocation.lng,
-          alert.location.lat,
-          alert.location.lng
-        );
+          // Check if user is within the alert radius
+          const distance = calculateDistance(
+            userLocation.lat,
+            userLocation.lng,
+            alert.location.lat,
+            alert.location.lng
+          );
 
-        if (distance <= alert.radius) {
-          alerts.push(alert);
-        }
-      });
+          if (distance <= alert.radius) {
+            alerts.push(alert);
+          }
+        });
 
-      setActiveAlerts(alerts);
+        // Sort alerts by issuedAt manually to avoid requiring composite index
+        alerts.sort((a, b) => {
+          const aTime = a.issuedAt?.toDate ? a.issuedAt.toDate().getTime() : 0;
+          const bTime = b.issuedAt?.toDate ? b.issuedAt.toDate().getTime() : 0;
+          return bTime - aTime; // Most recent first
+        });
+
+        setActiveAlerts(alerts);
     }, (error) => {
       console.error('Error fetching emergency alerts:', error);
     });
@@ -164,12 +171,16 @@ export default function EmergencyAlertSystem({ userRole, onMapView }: EmergencyA
   const dismissAlert = async (alertId: string) => {
     setDismissedAlerts(prev => new Set([...prev, alertId]));
     
-    // Optionally log dismissal to database
+    // Optionally log dismissal to database with safe update
     try {
       if (currentUser) {
-        await updateDoc(doc(db, 'emergencyAlerts', alertId), {
+        const success = await safeUpdateAlert(alertId, {
           [`dismissedBy.${currentUser.uid}`]: Timestamp.now()
         });
+        
+        if (!success) {
+          console.warn(`Could not log dismissal for alert ${alertId} - document may not exist`);
+        }
       }
     } catch (error) {
       console.error('Error logging alert dismissal:', error);

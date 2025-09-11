@@ -1,11 +1,11 @@
 
 'use client';
 
+import React, { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Github, Loader2 } from 'lucide-react';
-import { useState, useTransition } from 'react';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -34,21 +34,53 @@ const formSchema = z.object({
   role: z.enum(['citizen', 'official', 'analyst'], {
     required_error: 'You need to select a role.',
   }),
+  verificationCode: z.string().optional(),
+}).refine((data) => {
+  // If role is official or analyst, verification code is required
+  if ((data.role === 'official' || data.role === 'analyst') && !data.verificationCode) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Verification code is required for Official and Analyst roles",
+  path: ["verificationCode"],
 });
 
 interface SignUpFormProps {
     onSignUpSuccess: () => void;
+    onRoleChange?: (needsVerification: boolean) => void;
 }
 
-export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
+export function SignUpForm({ onSignUpSuccess, onRoleChange }: SignUpFormProps) {
     const [loading, setLoading] = useState(false);
     const [isPending, startTransition] = useTransition();
     const { toast } = useToast();
+    
+    // Verification codes - in production, these should be stored securely
+    const VERIFICATION_CODES = {
+      official: 'OFFICIAL2025',
+      analyst: 'ANALYST2025'
+    };
+    
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: '', email: '', password: '', role: 'citizen' },
+    defaultValues: { name: '', email: '', password: '', role: 'citizen', verificationCode: '' },
     mode: 'onTouched',
   });
+
+  // Watch role changes to trigger parent component expansion
+  const watchedRole = form.watch('role');
+  
+  // Notify parent when verification code is needed and reset code when switching roles
+  React.useEffect(() => {
+    const needsVerification = watchedRole === 'official' || watchedRole === 'analyst';
+    onRoleChange?.(needsVerification);
+    
+    // Clear verification code when switching to citizen or between official/analyst
+    if (!needsVerification) {
+      form.setValue('verificationCode', '');
+    }
+  }, [watchedRole, onRoleChange, form]);
 
   const { trigger, formState: { errors } } = form;
 
@@ -69,6 +101,24 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
+        // Verify code for restricted roles
+        if (values.role === 'official' || values.role === 'analyst') {
+          const expectedCode = VERIFICATION_CODES[values.role as 'official' | 'analyst'];
+          if (values.verificationCode !== expectedCode) {
+            form.setError('verificationCode', { 
+              type: 'manual', 
+              message: 'Invalid verification code for this role.' 
+            });
+            toast({
+              variant: "destructive",
+              title: "Invalid verification code",
+              description: `The verification code for ${values.role} role is incorrect.`,
+            });
+            setLoading(false);
+            return;
+          }
+        }
+
         const { isAvailable } = await checkEmailAvailability({ email: values.email });
         if (!isAvailable) {
             form.setError('email', { type: 'manual', message: 'This email is already taken.' });
@@ -225,6 +275,33 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     </FormItem>
                   )}
                 />
+                {/* Verification Code Field - Only show for Official/Analyst roles */}
+                {(form.watch('role') === 'official' || form.watch('role') === 'analyst') && (
+                  <div className="animate-in slide-in-from-top-2 duration-300 ease-out">
+                    <FormField
+                      control={form.control}
+                      name="verificationCode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Verification Code</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="text" 
+                              placeholder={`Enter ${form.watch('role')} verification code`} 
+                              {...field} 
+                              disabled={loading}
+                              className="font-mono transition-all duration-200 focus:scale-[1.02]"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                          <p className="text-xs text-muted-foreground">
+                            Contact your administrator for the {form.watch('role')} verification code
+                          </p>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
               </div>
               <Button type="submit" className="w-full uppercase tracking-wider font-bold bg-primary hover:bg-primary/90 text-primary-foreground" disabled={loading}>
                  {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait</> : 'Sign Up'}

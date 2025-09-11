@@ -30,6 +30,8 @@ interface LiveMapProps {
 }
 
 export default function LiveMap({ alertLocation }: LiveMapProps) {
+  console.log('🗺️ LiveMap received alertLocation:', alertLocation);
+  
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
   const approvedMarkersRef = useRef<any>(null);
@@ -50,122 +52,78 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
         where('status', '==', 'approved')
       );
 
-      const unsubscribe = onSnapshot(q, (snapshot) => {
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const reports: ApprovedReport[] = [];
-        
-        snapshot.forEach((doc) => {
+        querySnapshot.forEach((doc) => {
           const data = doc.data();
           if (data.location && data.location.lat && data.location.lng) {
             reports.push({
               id: doc.id,
-              location: data.location,
-              eventType: data.eventType || 'other',
-              description: data.description || '',
-              severity: data.severity || 'medium',
-              createdAt: data.createdAt,
-              approvedAt: data.approvedAt || data.updatedAt,
-              reporterName: data.reporterName || 'Anonymous'
-            });
+              ...data
+            } as ApprovedReport);
           }
         });
-        
         setApprovedReports(reports);
       });
 
-      return () => unsubscribe();
+      return unsubscribe;
     };
 
-    return fetchApprovedReports();
+    const unsubscribe = fetchApprovedReports();
+    return () => unsubscribe();
   }, []);
 
-  // Get user's current location
+  // Get user location
   useEffect(() => {
-    const getUserLocation = () => {
-      setIsLoading(true);
-      
-      if (!navigator.geolocation) {
-        setLocationError('Geolocation is not supported by this browser.');
-        setIsLoading(false);
-        return;
-      }
-
+    if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          const { latitude, longitude } = position.coords;
-          setUserLocation({ lat: latitude, lng: longitude });
-          setLocationError(null);
+          setUserLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
           setIsLoading(false);
         },
         (error) => {
-          console.error('Geolocation error:', error);
-          let errorMessage = 'Unable to get your location.';
-          
-          switch (error.code) {
-            case error.PERMISSION_DENIED:
-              errorMessage = 'Location access denied. Please enable location services.';
-              break;
-            case error.POSITION_UNAVAILABLE:
-              errorMessage = 'Location information is unavailable.';
-              break;
-            case error.TIMEOUT:
-              errorMessage = 'Location request timed out.';
-              break;
-          }
-          
-          setLocationError(errorMessage);
-          // Fall back to default location (Dubai coastal area)
-          setUserLocation({ lat: 25.2048, lng: 55.2708 });
+          console.error('Error getting user location:', error);
+          setLocationError('Unable to get your location');
+          // Default to a fallback location (e.g., San Francisco)
+          setUserLocation({ lat: 37.7749, lng: -122.4194 });
           setIsLoading(false);
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 60000
         }
       );
-    };
-
-    getUserLocation();
+    } else {
+      setLocationError('Geolocation is not supported by this browser');
+      setUserLocation({ lat: 37.7749, lng: -122.4194 });
+      setIsLoading(false);
+    }
   }, []);
 
   // Initialize map
   useEffect(() => {
     const initMap = async () => {
-      if (typeof window !== 'undefined' && mapRef.current && !mapInstance.current && userLocation) {
+      if (!mapRef.current || !userLocation) return;
+
+      // Import Leaflet dynamically
+      const L = await import('leaflet');
+      
+      // Fix for default markers
+      delete (L.Icon.Default.prototype as any)._getIconUrl;
+      L.Icon.Default.mergeOptions({
+        iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
+        iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+      });
+
+      if (!mapInstance.current) {
         try {
-          // Import Leaflet dynamically
-          const L = (await import('leaflet')).default;
-          
-          // Fix for default markers
-          delete (L.Icon.Default.prototype as any)._getIconUrl;
-          L.Icon.Default.mergeOptions({
-            iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-            iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-          });
+          mapInstance.current = L.map(mapRef.current).setView([userLocation.lat, userLocation.lng], 10);
 
-          // Initialize map centered on user's location
-          mapInstance.current = L.map(mapRef.current).setView([userLocation.lat, userLocation.lng], 13);
-
-          // Add OpenStreetMap tiles
           L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors'
           }).addTo(mapInstance.current);
 
-          // Add a marker for user's current location
-          const userIcon = L.divIcon({
-            html: '<div style="background-color: #3B82F6; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"></div>',
-            iconSize: [22, 22],
-            iconAnchor: [11, 11],
-            className: 'custom-user-marker'
-          });
-
-          L.marker([userLocation.lat, userLocation.lng], { icon: userIcon })
-            .addTo(mapInstance.current)
-            .bindPopup('📍 Your Current Location')
-            .openPopup();
-
-          // Initialize layer for approved reports
+          // Initialize approved markers layer
           approvedMarkersRef.current = L.layerGroup().addTo(mapInstance.current);
         } catch (error) {
           console.error('Error initializing map:', error);
@@ -177,7 +135,6 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
       initMap();
     }
 
-    // Cleanup function
     return () => {
       if (mapInstance.current) {
         mapInstance.current.remove();
@@ -186,9 +143,13 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
     };
   }, [userLocation]);
 
-  // Handle alert location display
+  // Update alert location on map
   useEffect(() => {
-    if (!mapInstance.current || !window.L) return;
+    console.log('🗺️ LiveMap useEffect triggered with alertLocation:', alertLocation);
+    if (!mapInstance.current || !window.L) {
+      console.log('❌ Map or Leaflet not ready yet');
+      return;
+    }
 
     // Clear existing alert markers and circles
     if (alertMarkerRef.current) {
@@ -201,6 +162,8 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
     }
 
     if (alertLocation) {
+      console.log('📍 Adding alert marker and circle to map:', alertLocation);
+      
       // Create red alert marker icon
       const alertIcon = window.L.divIcon({
         html: `
@@ -221,15 +184,14 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
           ">!</div>
           <style>
             @keyframes pulse {
-              0% { transform: scale(1); }
-              50% { transform: scale(1.2); }
-              100% { transform: scale(1); }
+              0%, 100% { transform: scale(1); opacity: 1; }
+              50% { transform: scale(1.1); opacity: 0.8; }
             }
           </style>
         `,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
-        className: 'custom-alert-marker'
+        className: 'alert-marker',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
       });
 
       // Add alert marker
@@ -268,239 +230,166 @@ export default function LiveMap({ alertLocation }: LiveMapProps) {
     // Clear existing approved markers
     approvedMarkersRef.current.clearLayers();
 
-    if (!showApprovedReports || approvedReports.length === 0) return;
+    if (!showApprovedReports) return;
 
     // Add markers for approved reports
-    approvedReports.forEach(report => {
-      const icon = createEventTypeIcon(report.eventType, report.severity);
-      const marker = L.marker([report.location.lat, report.location.lng], { icon })
-        .bindPopup(createPopupContent(report));
-      
+    approvedReports.forEach((report) => {
+      if (!report.location?.lat || !report.location?.lng) return;
+
+      let markerColor = '#10B981'; // Default green
+      let emoji = '📍';
+
+      switch (report.severity) {
+        case 'critical':
+          markerColor = '#DC2626';
+          emoji = '🚨';
+          break;
+        case 'high':
+          markerColor = '#F97316';
+          emoji = '⚠️';
+          break;
+        case 'medium':
+          markerColor = '#EAB308';
+          emoji = '⚡';
+          break;
+        case 'low':
+          markerColor = '#10B981';
+          emoji = '📍';
+          break;
+      }
+
+      const customIcon = L.divIcon({
+        html: `
+          <div style="
+            background-color: ${markerColor}; 
+            width: 20px; 
+            height: 20px; 
+            border-radius: 50%; 
+            border: 2px solid white; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 10px;
+          ">${emoji}</div>
+        `,
+        className: 'custom-marker',
+        iconSize: [20, 20],
+        iconAnchor: [10, 10]
+      });
+
+      const marker = L.marker([report.location.lat, report.location.lng], { icon: customIcon })
+        .bindPopup(`
+          <div>
+            <h4 style="margin: 0 0 8px 0; font-weight: bold;">${report.eventType}</h4>
+            <p style="margin: 0 0 8px 0; font-size: 12px;">${report.description}</p>
+            <div style="font-size: 11px; color: #666;">
+              <strong>Severity:</strong> <span style="color: ${markerColor}; font-weight: bold;">${report.severity?.toUpperCase()}</span><br>
+              <strong>Reported by:</strong> ${report.reporterName || 'Anonymous'}<br>
+              <strong>Approved:</strong> ${new Date(report.approvedAt?.toDate()).toLocaleDateString()}
+            </div>
+          </div>
+        `);
+
       approvedMarkersRef.current.addLayer(marker);
     });
   }, [approvedReports, showApprovedReports]);
 
-  const createEventTypeIcon = (eventType: string, severity: string) => {
-    const eventIcons = {
-      'coastal_flooding': '🌊',
-      'storm_surge': '⛈️', 
-      'high_tide': '🌕',
-      'beach_erosion': '🏖️',
-      'oil_spill': '🛢️',
-      'marine_pollution': '🚫',
-      'infrastructure_damage': '🏗️',
-      'wildlife_impact': '🐟',
-      'other': '⚠️'
-    };
-
-    const severityColors = {
-      critical: '#DC2626', // red-600
-      high: '#EA580C',     // orange-600
-      medium: '#D97706',   // amber-600
-      low: '#16A34A'       // green-600
-    };
-    
-    const icon = eventIcons[eventType as keyof typeof eventIcons] || eventIcons.other;
-    const color = severityColors[severity as keyof typeof severityColors] || severityColors.medium;
-    
-    return window.L.divIcon({
-      html: `
-        <div style="
-          background-color: ${color}; 
-          width: 28px; 
-          height: 28px; 
-          border-radius: 50%; 
-          border: 2px solid white; 
-          box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 14px;
-        ">${icon}</div>
-      `,
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
-      className: 'custom-event-marker'
-    });
-  };
-
-  const createPopupContent = (report: ApprovedReport): string => {
-    const approvedDate = report.approvedAt?.toDate ? 
-      report.approvedAt.toDate().toLocaleDateString() : 
-      new Date(report.approvedAt).toLocaleDateString();
-
-    const createdDate = report.createdAt?.toDate ? 
-      report.createdAt.toDate().toLocaleDateString() : 
-      new Date(report.createdAt).toLocaleDateString();
-      
-    return `
-      <div style="min-width: 200px; max-width: 280px;">
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-          <span style="font-size: 18px;">${getEventIcon(report.eventType)}</span>
-          <h3 style="margin: 0; font-weight: bold; color: #1F2937; font-size: 15px;">
-            ${formatEventType(report.eventType)}
-          </h3>
-        </div>
-        
-        <p style="margin: 0 0 10px 0; font-size: 13px; color: #4B5563; line-height: 1.4;">
-          ${report.description}
-        </p>
-        
-        <div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #6B7280; border-top: 1px solid #E5E7EB; padding-top: 6px;">
-          <div style="display: flex; justify-content: space-between;">
-            <strong>Status:</strong> 
-            <span style="color: #059669; font-weight: bold;">APPROVED ✓</span>
-          </div>
-          <div style="display: flex; justify-content: space-between;">
-            <strong>Severity:</strong> 
-            <span style="color: ${getSeverityColor(report.severity)}; font-weight: bold;">
-              ${report.severity.toUpperCase()}
-            </span>
-          </div>
-          <div style="display: flex; justify-content: space-between;">
-            <strong>Reported:</strong> 
-            <span>${createdDate}</span>
-          </div>
-          <div style="display: flex; justify-content: space-between;">
-            <strong>Approved:</strong> 
-            <span>${approvedDate}</span>
-          </div>
-        </div>
-      </div>
-    `;
-  };
-
-  const getEventIcon = (eventType: string): string => {
-    const eventIcons = {
-      'coastal_flooding': '🌊',
-      'storm_surge': '⛈️', 
-      'high_tide': '🌕',
-      'beach_erosion': '🏖️',
-      'oil_spill': '🛢️',
-      'marine_pollution': '🚫',
-      'infrastructure_damage': '🏗️',
-      'wildlife_impact': '🐟',
-      'other': '⚠️'
-    };
-    return eventIcons[eventType as keyof typeof eventIcons] || eventIcons.other;
-  };
-
-  const formatEventType = (eventType: string): string => {
-    return eventType.split('_').map(word => 
-      word.charAt(0).toUpperCase() + word.slice(1)
-    ).join(' ');
-  };
-
-  const getSeverityColor = (severity: string): string => {
-    switch (severity) {
-      case 'critical': return '#DC2626';
-      case 'high': return '#EA580C';
-      case 'medium': return '#D97706';
-      case 'low': return '#16A34A';
-      default: return '#6B7280';
-    }
-  };
-
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg sm:text-xl">
-              <Translated text="Live Map" />
-            </CardTitle>
-            <CardDescription className="text-sm">
-              <Translated text="Getting your location..." />
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="h-64 sm:h-80 md:h-96 bg-gray-50 rounded-lg flex items-center justify-center">
-              <div className="text-center px-4">
-                <Loader2 className="h-8 w-8 sm:h-12 sm:w-12 mx-auto text-blue-500 mb-4 animate-spin" />
-                <p className="text-gray-600 mb-2 text-sm sm:text-base">
-                  <Translated text="Locating you on the map..." />
-                </p>
-                <p className="text-xs sm:text-sm text-gray-500">
-                  <Translated text="This may take a few seconds" />
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="w-full h-96">
+        <CardContent className="flex items-center justify-center h-full">
+          <div className="flex items-center space-x-2">
+            <Loader2 className="h-6 w-6 animate-spin" />
+            <span>Loading map...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (locationError) {
+    return (
+      <Card className="w-full h-96">
+        <CardContent className="flex items-center justify-center h-full">
+          <div className="text-center">
+            <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+            <p className="text-red-600 mb-2">Location Error</p>
+            <p className="text-sm text-gray-600">{locationError}</p>
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-4">
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-            <div>
-              <CardTitle className="text-lg sm:text-xl">
-                <Translated text="Live Map" />
-              </CardTitle>
-              <CardDescription className="text-sm">
-                {locationError ? (
-                  <span className="flex items-center gap-2 text-amber-600">
-                    <AlertCircle className="h-3 w-3 sm:h-4 sm:w-4" />
-                    <span className="text-xs sm:text-sm">
-                      <Translated text={locationError} /> <Translated text="Showing default location." />
-                    </span>
-                  </span>
-                ) : (
-                  <>
-                    <Translated text="Real-time view of coastal hazard reports in your area." />
-                    {' '}{approvedReports.length} <Translated text="approved reports shown." />
-                  </>
-                )}
-              </CardDescription>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowApprovedReports(!showApprovedReports)}
-              className="self-start sm:self-auto"
-            >
-              {showApprovedReports ? (
-                <>
-                  <EyeOff className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                  <span className="text-xs sm:text-sm">
-                    <Translated text="Hide Reports" />
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-2" />
-                  <span className="text-xs sm:text-sm">
-                    <Translated text="Show Reports" />
-                  </span>
-                </>
-              )}
-            </Button>
-          </div>
+          <CardTitle className="flex items-center gap-2">
+            <MapPin className="w-5 h-5" />
+            <Translated text="Live Hazard Map" />
+          </CardTitle>
+          <CardDescription>
+            <Translated text="Real-time map showing approved hazard reports and emergency alerts in your area" />
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div 
-            ref={mapRef} 
-            className="w-full h-64 sm:h-80 md:h-96 rounded-lg border"
-            style={{ minHeight: '256px' }}
-          />
-          {userLocation && (
-            <div className="mt-3 sm:mt-4 p-2 sm:p-3 bg-blue-50 rounded-lg">
-              <div className="flex items-center gap-2 text-xs sm:text-sm">
-                <MapPin className="h-3 w-3 sm:h-4 sm:w-4 text-blue-600 flex-shrink-0" />
-                <span className="text-blue-800 break-all sm:break-normal">
-                  Map centered on your location: {userLocation.lat.toFixed(4)}, {userLocation.lng.toFixed(4)}
-                </span>
-              </div>
-              {showApprovedReports && approvedReports.length > 0 && (
-                <div className="mt-2 text-xs text-blue-700">
-                  📍 {approvedReports.length} approved coastal hazard reports are shown as colored markers
-                </div>
-              )}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowApprovedReports(!showApprovedReports)}
+              >
+                {showApprovedReports ? (
+                  <EyeOff className="w-4 h-4 mr-2" />
+                ) : (
+                  <Eye className="w-4 h-4 mr-2" />
+                )}
+                <Translated text={showApprovedReports ? "Hide Reports" : "Show Reports"} />
+              </Button>
+              <span className="text-sm text-gray-600">
+                <Translated text={`${approvedReports.length} approved reports`} />
+              </span>
             </div>
-          )}
+            
+            {alertLocation && (
+              <div className="text-sm text-red-600 font-medium">
+                🚨 Emergency Alert Active
+              </div>
+            )}
+          </div>
+          
+          <div ref={mapRef} className="w-full h-96 rounded-lg border" />
+          
+          {/* Legend */}
+          <div className="mt-4 flex flex-wrap gap-4 text-xs">
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-red-600"></div>
+              <span>Critical</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-orange-500"></div>
+              <span>High</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+              <span>Medium</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-green-500"></div>
+              <span>Low</span>
+            </div>
+            {alertLocation && (
+              <div className="flex items-center gap-1">
+                <div className="w-3 h-3 rounded-full bg-red-600 animate-pulse border border-white"></div>
+                <span>Emergency Alert Zone</span>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

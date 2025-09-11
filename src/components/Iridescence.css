@@ -1,0 +1,21 @@
+.iridescence-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.iridescence-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+/* Ensure the canvas fills the container properly */
+.iridescence-container > canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
