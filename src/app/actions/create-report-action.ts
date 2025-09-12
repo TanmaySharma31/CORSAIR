@@ -27,6 +27,11 @@ async function getFirebaseAdmin() {
             
             const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
             
+            // Validate service account structure
+            if (!serviceAccount.project_id || !serviceAccount.private_key || !serviceAccount.client_email) {
+                throw new Error('Invalid service account key structure');
+            }
+            
             initializeApp({
                 credential: cert(serviceAccount),
                 storageBucket: 'auth-swapper.firebasestorage.app',
@@ -45,53 +50,90 @@ async function getFirebaseAdmin() {
     };
 }
 
-
 export async function createReport(input: CreateReportInput) {
     const { userId, eventType, description, location, photoDataUri } = input;
     
     try {
+        console.log('Starting report creation for user:', userId);
+        
         // Initialize Firebase Admin
         const { db, storage } = await getFirebaseAdmin();
 
-        // 1. Upload image to Firebase Storage
+        // 1. Validate input data
+        if (!userId || !eventType || !description || !location || !photoDataUri) {
+            return { success: false, error: 'Missing required fields' };
+        }
+
+        // 2. Upload image to Firebase Storage
         const bucket = storage.bucket();
 
         const matches = photoDataUri.match(/^data:(.+);base64,(.+)$/);
         if (!matches || matches.length !== 3) {
             return { success: false, error: 'Invalid photo data URI format.' };
         }
+        
         const mimeType = matches[1];
         const base64Data = matches[2];
         const buffer = Buffer.from(base64Data, 'base64');
         const fileName = `reports/${uuidv4()}.jpg`;
         const file = bucket.file(fileName);
 
+        console.log('Uploading photo to storage...');
         await file.save(buffer, {
-            metadata: { contentType: mimeType },
+            metadata: { 
+                contentType: mimeType,
+                cacheControl: 'public,max-age=31536000'
+            },
         });
 
         await file.makePublic();
         const photoUrl = file.publicUrl();
+        console.log('Photo uploaded successfully:', photoUrl);
 
         // Import FieldValue for timestamp
         const { FieldValue } = await import('firebase-admin/firestore');
 
-        // 2. Save report to Firestore
-        await db.collection('reports').add({
+        // 3. Save report to Firestore with additional fields
+        const reportData = {
             userId,
             eventType,
             description,
             location,
             photoUrl,
+            fileName,
             createdAt: FieldValue.serverTimestamp(),
             status: 'new',
-        });
+            severity: 'medium', // Default severity
+            updatedAt: FieldValue.serverTimestamp()
+        };
 
-        return { success: true, photoUrl };
+        console.log('Saving report to Firestore...');
+        const docRef = await db.collection('reports').add(reportData);
+        console.log('Report saved successfully with ID:', docRef.id);
+
+        return { 
+            success: true, 
+            photoUrl,
+            reportId: docRef.id
+        };
 
     } catch (error: unknown) {
         console.error('Error in createReport server action:', error);
-        const errorMessage = error instanceof Error ? error.message : 'An unexpected server error occurred.';
-        return { success: false, error: errorMessage };
+        
+        // More detailed error handling
+        if (error instanceof Error) {
+            if (error.message.includes('Invalid JWT')) {
+                return { success: false, error: 'Authentication error. Please try again or contact support.' };
+            }
+            if (error.message.includes('Permission denied')) {
+                return { success: false, error: 'Permission denied. Please check your account permissions.' };
+            }
+            if (error.message.includes('network')) {
+                return { success: false, error: 'Network error. Please check your connection and try again.' };
+            }
+            return { success: false, error: error.message };
+        }
+        
+        return { success: false, error: 'An unexpected server error occurred. Please try again.' };
     }
 }

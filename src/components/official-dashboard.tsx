@@ -209,10 +209,11 @@ export default function OfficialDashboard() {
         );
       case 'under_review':
       case 'reviewing':
+      case 'pending':
         return (
           <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 border-yellow-200">
             <Clock className="w-3 h-3 mr-1" />
-            Under Review
+            Pending Review
           </Badge>
         );
       case 'new':
@@ -290,7 +291,7 @@ export default function OfficialDashboard() {
 
     const counts = {
       total: recentReports.length,
-      pending: recentReports.filter(r => r.status === 'new').length,
+      pending: recentReports.filter(r => r.status === 'new' || r.status === 'pending').length,
       reviewing: recentReports.filter(r => r.status === 'under_review' || r.status === 'reviewing').length,
       approved: recentReports.filter(r => r.status === 'approved').length,
       rejected: recentReports.filter(r => r.status === 'rejected').length,
@@ -420,7 +421,8 @@ export default function OfficialDashboard() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Reports</SelectItem>
-                <SelectItem value="new">Pending Review</SelectItem>
+                <SelectItem value="new">New Reports</SelectItem>
+                <SelectItem value="pending">Pending Review</SelectItem>
                 <SelectItem value="under_review">Under Review</SelectItem>
                 <SelectItem value="approved">Approved</SelectItem>
                 <SelectItem value="rejected">Rejected</SelectItem>
@@ -446,7 +448,7 @@ export default function OfficialDashboard() {
                 <Card key={report.id} className="border-l-4 border-l-orange-500 relative">
                   <CardContent className="p-3 sm:p-4">
                     {/* Top Action Buttons - Prominent Position */}
-                    {(report.status === 'new' || report.status === 'under_review') && (
+                    {(report.status === 'new' || report.status === 'under_review' || report.status === 'pending') && (
                       <div className="flex justify-end gap-2 mb-3 p-2 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
                         <div className="flex items-center text-sm font-medium text-gray-600 mr-auto">
                           <AlertTriangle className="w-4 h-4 mr-2" />
@@ -541,7 +543,7 @@ export default function OfficialDashboard() {
                           />
                           
                           {/* Overlay Action Buttons on Photo */}
-                          {(report.status === 'new' || report.status === 'under_review') && (
+                          {(report.status === 'new' || report.status === 'under_review' || report.status === 'pending') && (
                             <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded-lg">
                               <div className="absolute top-3 right-3 flex gap-2">
                                 <Button
@@ -593,7 +595,7 @@ export default function OfficialDashboard() {
                     )}
 
                     {/* Secondary Action Buttons - Additional Options */}
-                    {report.status === 'new' && (
+                    {(report.status === 'new' || report.status === 'pending') && (
                       <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t-2 border-gray-100">
                         <div className="flex gap-2 w-full justify-center">
                           <Button
@@ -609,7 +611,7 @@ export default function OfficialDashboard() {
                       </div>
                     )}
 
-                    {report.status === 'under_review' && (
+                    {(report.status === 'under_review' || report.status === 'pending') && (
                       <div className="flex flex-col sm:flex-row gap-2 pt-3 border-t-2 border-yellow-200 bg-yellow-50 px-3 py-2 rounded-lg">
                         <div className="flex items-center justify-center text-sm text-yellow-700 font-medium">
                           <Clock className="w-4 h-4 mr-2" />

@@ -36,7 +36,6 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
-import { createReport } from '@/app/actions/create-report-action';
 
 
 const formSchema = z.object({
@@ -104,15 +103,6 @@ export default function ReportIncident({ isOpen, onOpenChange }: ReportIncidentP
         }
     };
 
-    const fileToDataUri = (file: File): Promise<string> => {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-        });
-    }
-
     const onSubmit = async (values: FormData) => {
         setLoading(true);
         const user = auth.currentUser;
@@ -128,16 +118,16 @@ export default function ReportIncident({ isOpen, onOpenChange }: ReportIncidentP
         }
 
         try {
-            const photoDataUri = await fileToDataUri(values.photo);
+            // Use client-side Firebase instead of server action to avoid JWT issues
+            const { createReportClientSide } = await import('@/lib/report-utils');
             
-            const result = await createReport({
+            const result = await createReportClientSide({
                 userId: user.uid,
                 eventType: values.eventType,
                 description: values.description,
                 location: values.location,
-                photoDataUri: photoDataUri,
+                photo: values.photo,
             });
-
 
             if (result.success) {
                 toast({
@@ -147,7 +137,7 @@ export default function ReportIncident({ isOpen, onOpenChange }: ReportIncidentP
                 form.reset();
                 setOpen(false);
             } else {
-                 throw new Error(result.error || 'An unknown error occurred.');
+                throw new Error(result.error || 'An unknown error occurred.');
             }
         } catch (error: unknown) {
             console.error('Report submission error:', error);
