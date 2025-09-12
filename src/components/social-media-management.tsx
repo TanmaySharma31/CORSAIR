@@ -115,11 +115,10 @@ export default function SocialMediaManagement() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <MessageSquare className="h-5 w-5" />
-                FREE Social Media Monitoring System
-                <Badge className="bg-green-100 text-green-800 text-xs">100% FREE</Badge>
+                Social Media Monitoring System
               </CardTitle>
               <CardDescription>
-                Monitor multiple free data sources for coastal hazard detection - No API costs!
+                Monitor multiple data sources for coastal hazard detection and analysis.
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -263,36 +262,36 @@ export default function SocialMediaManagement() {
                 </div>
               </div>
 
-              <div className="bg-green-50 p-4 rounded-lg">
-                <h4 className="font-medium text-green-900 mb-2">FREE Data Sources (No API Costs!)</h4>
-                <p className="text-sm text-green-700 mb-3">
-                  Our system uses completely free data sources - saving you $100+/month compared to Twitter API:
+              <div className="bg-blue-50 p-4 rounded-lg">
+                <h4 className="font-medium text-blue-900 mb-2">Data Sources</h4>
+                <p className="text-sm text-blue-700 mb-3">
+                  Our system uses multiple reliable data sources for comprehensive monitoring:
                 </p>
-                <div className="space-y-2 text-sm text-green-700">
+                <div className="space-y-2 text-sm text-blue-700">
                   <div className="flex items-start gap-2">
-                    <span className="font-mono bg-green-100 px-2 py-1 rounded text-xs">✅</span>
-                    <span><strong>Reddit API</strong> - Free access to r/weather, r/hurricanes, r/flooding</span>
+                    <span className="font-mono bg-blue-100 px-2 py-1 rounded text-xs">✅</span>
+                    <span><strong>Reddit API</strong> - Access to r/weather, r/hurricanes, r/flooding</span>
                   </div>
                   <div className="flex items-start gap-2">
-                    <span className="font-mono bg-green-100 px-2 py-1 rounded text-xs">✅</span>
-                    <span><strong>News RSS Feeds</strong> - CNN, NPR, BBC, Weather.com (all free)</span>
+                    <span className="font-mono bg-blue-100 px-2 py-1 rounded text-xs">✅</span>
+                    <span><strong>News RSS Feeds</strong> - CNN, NPR, BBC, Weather.com</span>
                   </div>
                   <div className="flex items-start gap-2">
-                    <span className="font-mono bg-green-100 px-2 py-1 rounded text-xs">✅</span>
-                    <span><strong>Government APIs</strong> - NOAA/NWS alerts, USGS data (always free)</span>
+                    <span className="font-mono bg-blue-100 px-2 py-1 rounded text-xs">✅</span>
+                    <span><strong>Government APIs</strong> - NOAA/NWS alerts, USGS data</span>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <h4 className="font-medium text-blue-900 mb-2">Quick Setup (2 minutes)</h4>
-                <p className="text-sm text-blue-700 mb-3">
-                  Get started with FREE monitoring in minutes:
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-medium text-gray-900 mb-2">Quick Setup</h4>
+                <p className="text-sm text-gray-700 mb-3">
+                  Get started with monitoring in minutes:
                 </p>
-                <div className="space-y-2 text-sm text-blue-700">
+                <div className="space-y-2 text-sm text-gray-700">
                   <div className="flex items-start gap-2">
-                    <span className="font-mono bg-blue-100 px-2 py-1 rounded text-xs">1.</span>
-                    <span>Run <code className="bg-blue-100 px-1 rounded">setup-free-monitoring.bat</code></span>
+                    <span className="font-mono bg-gray-100 px-2 py-1 rounded text-xs">1.</span>
+                    <span>Run <code className="bg-gray-100 px-1 rounded">setup-monitoring.bat</code></span>
                   </div>
                   <div className="flex items-start gap-2">
                     <span className="font-mono bg-blue-100 px-2 py-1 rounded text-xs">2.</span>

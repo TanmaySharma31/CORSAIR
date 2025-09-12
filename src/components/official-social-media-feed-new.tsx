@@ -301,14 +301,13 @@ export default function OfficialSocialMediaFeed() {
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
             <div>
               <CardTitle className="text-lg sm:text-xl flex items-center gap-2">
-                FREE Social Media Monitoring
-                <Badge className="bg-green-100 text-green-800 text-xs">$0 Cost</Badge>
+                Social Media Monitoring
                 <Badge className="bg-blue-100 text-blue-800 text-xs">
                   {posts ? posts.length : 0} Posts
                 </Badge>
               </CardTitle>
               <CardDescription className="text-sm">
-                Monitor Indian coastal areas: Reddit communities (r/mumbai, r/chennai, r/kerala), Indian news sources, and weather alerts - completely FREE!
+                Monitor Indian coastal areas: Reddit communities (r/mumbai, r/chennai, r/kerala), Indian news sources, and weather alerts.
               </CardDescription>
             </div>
             <div className="flex gap-2">

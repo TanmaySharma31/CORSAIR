@@ -574,8 +574,8 @@ function Dashboard() {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <div className="flex items-center justify-center p-2 w-full max-w-[200px] mx-auto">
-            <CorsairIcon className="w-10 h-10 flex-shrink-0" width={40} height={40} />
+          <div className="flex items-center justify-center p-2 w-full h-16">
+            <CorsairIcon className="w-full h-full object-contain" />
           </div>
         </SidebarHeader>
         <SidebarContent>
