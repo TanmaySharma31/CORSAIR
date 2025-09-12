@@ -668,44 +668,46 @@ export default function OfficialDashboard() {
                 </>
               )}
             </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2">
-              <p>
-                Are you sure you want to <strong>{actionType}</strong> this coastal hazard report?
-              </p>
-              {selectedReport && (
-                <div className="bg-gray-50 p-3 rounded-lg text-sm space-y-1">
-                  <p><strong>Event:</strong> {selectedReport.eventType?.replace(/-/g, ' ').replace(/_/g, ' ')}</p>
-                  <p><strong>Reporter:</strong> {selectedReport.userName || 'Unknown'}</p>
-                  <p><strong>Date:</strong> {formatDate(selectedReport.createdAt)}</p>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2">
+                <p>
+                  Are you sure you want to <strong>{actionType}</strong> this coastal hazard report?
+                </p>
+                {selectedReport && (
+                  <div className="bg-gray-50 p-3 rounded-lg text-sm space-y-1">
+                    <p><strong>Event:</strong> {selectedReport.eventType?.replace(/-/g, ' ').replace(/_/g, ' ')}</p>
+                    <p><strong>Reporter:</strong> {selectedReport.userName || 'Unknown'}</p>
+                    <p><strong>Date:</strong> {formatDate(selectedReport.createdAt)}</p>
+                  </div>
+                )}
+                <div className={`p-3 rounded-lg text-sm ${
+                  actionType === 'approve' 
+                    ? 'bg-green-50 text-green-800 border border-green-200' 
+                    : 'bg-red-50 text-red-800 border border-red-200'
+                }`}>
+                  {actionType === 'approve' && (
+                    <>
+                      <p className="font-medium">✅ If approved:</p>
+                      <ul className="list-disc list-inside mt-1 space-y-1">
+                        <li>Report will be marked as verified</li>
+                        <li>Added to the official database</li>
+                        <li>Visible on the live map</li>
+                        <li>May trigger community alerts</li>
+                      </ul>
+                    </>
+                  )}
+                  {actionType === 'reject' && (
+                    <>
+                      <p className="font-medium">❌ If rejected:</p>
+                      <ul className="list-disc list-inside mt-1 space-y-1">
+                        <li>Report will be marked as invalid</li>
+                        <li>Will not appear on public map</li>
+                        <li>No alerts will be triggered</li>
+                        <li>Reporter will be notified</li>
+                      </ul>
+                    </>
+                  )}
                 </div>
-              )}
-              <div className={`p-3 rounded-lg text-sm ${
-                actionType === 'approve' 
-                  ? 'bg-green-50 text-green-800 border border-green-200' 
-                  : 'bg-red-50 text-red-800 border border-red-200'
-              }`}>
-                {actionType === 'approve' && (
-                  <>
-                    <p className="font-medium">✅ If approved:</p>
-                    <ul className="list-disc list-inside mt-1 space-y-1">
-                      <li>Report will be marked as verified</li>
-                      <li>Added to the official database</li>
-                      <li>Visible on the live map</li>
-                      <li>May trigger community alerts</li>
-                    </ul>
-                  </>
-                )}
-                {actionType === 'reject' && (
-                  <>
-                    <p className="font-medium">❌ If rejected:</p>
-                    <ul className="list-disc list-inside mt-1 space-y-1">
-                      <li>Report will be marked as invalid</li>
-                      <li>Will not appear on public map</li>
-                      <li>No alerts will be triggered</li>
-                      <li>Reporter will be notified</li>
-                    </ul>
-                  </>
-                )}
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>

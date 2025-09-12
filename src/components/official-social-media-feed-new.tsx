@@ -29,19 +29,19 @@ interface SocialMediaPost {
   text: string;
   created_at: string;
   author: {
-    username: string;
-    name: string;
-    location: string;
-  };
+    username?: string;
+    name?: string;
+    location?: string;
+  } | string;
   location?: {
     type: string;
     name: string;
-  };
-  sentiment: 'Positive' | 'Negative' | 'Neutral';
-  polarity: number;
+  } | string;
+  sentiment: 'Positive' | 'Negative' | 'Neutral' | 'positive' | 'negative' | 'neutral';
+  polarity?: number;
   urgency: 'high' | 'medium' | 'low';
   hazard_type: string;
-  metrics: {
+  metrics?: {
     retweet_count?: number;
     like_count?: number;
     reply_count?: number;
@@ -49,7 +49,18 @@ interface SocialMediaPost {
     comments?: number;
     score?: number;
   };
-  processed_at: string;
+  engagement?: {
+    retweet_count?: number;
+    like_count?: number;
+    reply_count?: number;
+    upvotes?: number;
+    comments?: number;
+    score?: number;
+    shares?: number;
+    likes?: number;
+    views?: number;
+  };
+  processed_at?: string;
   source: string;
   url?: string;
 }
@@ -98,7 +109,33 @@ export default function OfficialSocialMediaFeed() {
         const postsArray = Array.isArray(result.data.posts) ? result.data.posts : [];
         console.log('Posts received:', postsArray.length, postsArray);
         setPosts(postsArray);
-        setAnalytics(result.data.analytics || null);
+        
+        // Normalize analytics structure
+        let normalizedAnalytics = null;
+        if (result.data.analytics) {
+          const rawAnalytics = result.data.analytics;
+          normalizedAnalytics = {
+            total_mentions: rawAnalytics.total_posts || rawAnalytics.total_mentions || 0,
+            sentiment_breakdown: {
+              positive: rawAnalytics.sentiment_analysis?.positive || rawAnalytics.sentiment_breakdown?.positive || 0,
+              negative: rawAnalytics.sentiment_analysis?.negative || rawAnalytics.sentiment_breakdown?.negative || 0,
+              neutral: rawAnalytics.sentiment_analysis?.neutral || rawAnalytics.sentiment_breakdown?.neutral || 0
+            },
+            urgency_breakdown: {
+              high: rawAnalytics.by_urgency?.high || rawAnalytics.urgency_breakdown?.high || 0,
+              medium: rawAnalytics.by_urgency?.medium || rawAnalytics.urgency_breakdown?.medium || 0,
+              low: rawAnalytics.by_urgency?.low || rawAnalytics.urgency_breakdown?.low || 0
+            },
+            hazard_types: rawAnalytics.hazard_types || {},
+            engagement_stats: {
+              avg_likes: rawAnalytics.engagement_stats?.avg_likes || 0,
+              avg_retweets: rawAnalytics.engagement_stats?.avg_retweets || 0,
+              total_engagement: rawAnalytics.engagement_stats?.total_engagement || 0
+            },
+            last_updated: rawAnalytics.last_updated || new Date().toISOString()
+          };
+        }
+        setAnalytics(normalizedAnalytics);
       } else {
         console.log('No data received, setting empty arrays');
         // Set default empty values if no data
@@ -127,7 +164,33 @@ export default function OfficialSocialMediaFeed() {
       
       if (testResult.success && testResult.data && testResult.data.posts) {
         setPosts(testResult.data.posts);
-        setAnalytics(testResult.data.analytics);
+        
+        // Normalize analytics structure for test data too
+        let normalizedAnalytics = null;
+        if (testResult.data.analytics) {
+          const rawAnalytics = testResult.data.analytics;
+          normalizedAnalytics = {
+            total_mentions: rawAnalytics.total_posts || rawAnalytics.total_mentions || 0,
+            sentiment_breakdown: {
+              positive: rawAnalytics.sentiment_analysis?.positive || rawAnalytics.sentiment_breakdown?.positive || 0,
+              negative: rawAnalytics.sentiment_analysis?.negative || rawAnalytics.sentiment_breakdown?.negative || 0,
+              neutral: rawAnalytics.sentiment_analysis?.neutral || rawAnalytics.sentiment_breakdown?.neutral || 0
+            },
+            urgency_breakdown: {
+              high: rawAnalytics.by_urgency?.high || rawAnalytics.urgency_breakdown?.high || 0,
+              medium: rawAnalytics.by_urgency?.medium || rawAnalytics.urgency_breakdown?.medium || 0,
+              low: rawAnalytics.by_urgency?.low || rawAnalytics.urgency_breakdown?.low || 0
+            },
+            hazard_types: rawAnalytics.hazard_types || {},
+            engagement_stats: {
+              avg_likes: rawAnalytics.engagement_stats?.avg_likes || 0,
+              avg_retweets: rawAnalytics.engagement_stats?.avg_retweets || 0,
+              total_engagement: rawAnalytics.engagement_stats?.total_engagement || 0
+            },
+            last_updated: rawAnalytics.last_updated || new Date().toISOString()
+          };
+        }
+        setAnalytics(normalizedAnalytics);
         console.log('Manually loaded test data:', testResult.data.posts.length, 'posts');
       }
     } catch (error) {
@@ -191,11 +254,15 @@ export default function OfficialSocialMediaFeed() {
     }
 
     if (searchTerm && searchTerm.trim()) {
-      filtered = filtered.filter(post =>
-        (post?.text || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (post?.author?.username || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (post?.hazard_type || '').toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      filtered = filtered.filter(post => {
+        const authorName = typeof post?.author === 'string' ? post.author : (post?.author?.username || post?.author?.name || '');
+        const locationName = typeof post?.location === 'string' ? post.location : (post?.location?.name || '');
+        
+        return (post?.text || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+               authorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+               (post?.hazard_type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+               locationName.toLowerCase().includes(searchTerm.toLowerCase());
+      });
     }
 
     setFilteredPosts(filtered);
@@ -206,9 +273,10 @@ export default function OfficialSocialMediaFeed() {
   }, []);
 
   const getSentimentColor = (sentiment: string) => {
-    switch (sentiment) {
-      case 'Positive': return 'text-green-600 bg-green-50 border-green-200';
-      case 'Negative': return 'text-red-600 bg-red-50 border-red-200';
+    const normalizedSentiment = sentiment.toLowerCase();
+    switch (normalizedSentiment) {
+      case 'positive': return 'text-green-600 bg-green-50 border-green-200';
+      case 'negative': return 'text-red-600 bg-red-50 border-red-200';
       default: return 'text-gray-600 bg-gray-50 border-gray-200';
     }
   };
@@ -446,7 +514,7 @@ export default function OfficialSocialMediaFeed() {
                       <div className="flex-1">
                         <div className="flex flex-wrap items-center gap-2 mb-2">
                           <Badge className={getSentimentColor(post.sentiment)}>
-                            {post.sentiment}
+                            {post.sentiment.charAt(0).toUpperCase() + post.sentiment.slice(1).toLowerCase()}
                           </Badge>
                           <Badge className={getUrgencyColor(post.urgency)}>
                             {post.urgency} urgency
@@ -469,12 +537,14 @@ export default function OfficialSocialMediaFeed() {
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600 mb-3">
                           <div className="flex items-center">
                             <Users className="w-3 h-3 mr-1" />
-                            <span>@{post.author.username}</span>
+                            <span>@{typeof post.author === 'string' ? post.author : (post.author?.username || post.author?.name || 'Unknown')}</span>
                           </div>
                           {post.location && (
                             <div className="flex items-center">
                               <MapPin className="w-3 h-3 mr-1" />
-                              <span className="truncate">{post.location.name}</span>
+                              <span className="truncate">
+                                {typeof post.location === 'string' ? post.location : (post.location?.name || 'Unknown')}
+                              </span>
                             </div>
                           )}
                           <div className="flex items-center">
@@ -486,15 +556,21 @@ export default function OfficialSocialMediaFeed() {
                         <div className="flex items-center gap-4 text-xs sm:text-sm text-gray-500">
                           <div className="flex items-center">
                             <Heart className="w-3 h-3 mr-1" />
-                            <span>{post.metrics.like_count || post.metrics.upvotes || 0}</span>
+                            <span>
+                              {(post.metrics?.like_count || post.metrics?.upvotes || post.engagement?.likes || post.engagement?.upvotes || 0)}
+                            </span>
                           </div>
                           <div className="flex items-center">
                             <Repeat2 className="w-3 h-3 mr-1" />
-                            <span>{post.metrics.retweet_count || post.metrics.score || 0}</span>
+                            <span>
+                              {(post.metrics?.retweet_count || post.metrics?.score || post.engagement?.shares || post.engagement?.score || 0)}
+                            </span>
                           </div>
                           <div className="flex items-center">
                             <MessageSquare className="w-3 h-3 mr-1" />
-                            <span>{post.metrics.reply_count || post.metrics.comments || 0}</span>
+                            <span>
+                              {(post.metrics?.reply_count || post.metrics?.comments || post.engagement?.comments || 0)}
+                            </span>
                           </div>
                         </div>
                       </div>

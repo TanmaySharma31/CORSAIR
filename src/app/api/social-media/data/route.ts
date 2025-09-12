@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
       const timeout = setTimeout(() => {
         pythonProcess.kill();
         reject(new Error('Scraper timeout'));
-      }, 30000); // 30 second timeout
+      }, 7000); // 7 second timeout
       
       pythonProcess.on('close', (code) => {
         clearTimeout(timeout);
