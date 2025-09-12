@@ -445,6 +445,20 @@ function Dashboard() {
     }
     
     if (activeView === 'prediction') {
+      // Only analysts can access prediction view
+      if (userData?.role !== 'analyst') {
+        return (
+          <div className="p-8">
+            <Card>
+              <CardContent className="text-center py-8">
+                <ShieldAlert className="w-12 h-12 text-red-500 mx-auto mb-4" />
+                <h2 className="text-xl font-semibold mb-2">Access Restricted</h2>
+                <p className="text-gray-600">This feature is only available to analysts.</p>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      }
       return <PredictionView />;
     }
     
@@ -477,16 +491,20 @@ function Dashboard() {
         icon: Map,
         label: 'Live Map',
         view: 'map'
-      },
-      {
-        href: '#',
-        icon: TrendingUp,
-        label: 'Prediction',
-        view: 'prediction'
       }
     ];
     
     const role = userData?.role;
+
+    // Add prediction menu only for analysts
+    if (role === 'analyst') {
+      baseItems.push({
+        href: '#',
+        icon: TrendingUp,
+        label: 'Prediction',
+        view: 'prediction'
+      });
+    }
 
     if (role === 'citizen') {
       return [
@@ -556,8 +574,8 @@ function Dashboard() {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <div className="flex items-center justify-center p-2">
-            <CorsairIcon className="w-10 h-10" width={40} height={40} />
+          <div className="flex items-center justify-center p-2 w-full max-w-[200px] mx-auto">
+            <CorsairIcon className="w-10 h-10 flex-shrink-0" width={40} height={40} />
           </div>
         </SidebarHeader>
         <SidebarContent>

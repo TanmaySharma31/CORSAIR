@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Translated as TranslatedText } from '@/hooks/use-translated-text';
-import { isWithinLastDays } from '@/lib/location-utils';
+import { isWithinLastDays, calculateDistance, getCurrentLocation } from '@/lib/location-utils';
 import { 
   RefreshCcw, 
   MapPin, 
@@ -25,7 +25,11 @@ import {
   ThumbsDown,
   User,
   Phone,
-  Mail
+  Mail,
+  MapPin as LocationIcon,
+  ToggleLeft,
+  ToggleRight,
+  Settings
 } from 'lucide-react';
 import { auth, db } from '@/lib/firebase';
 import { 
@@ -78,6 +82,14 @@ export default function OfficialDashboard() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null);
+  
+  // Location-based filtering state
+  const [officialLocation, setOfficialLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationEnabled, setLocationEnabled] = useState(true);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [radiusKm] = useState(100); // Fixed 100km radius
+  
   const { toast } = useToast();
 
   // Listen to authentication state changes
@@ -91,6 +103,51 @@ export default function OfficialDashboard() {
     });
 
     return () => unsubscribe();
+  }, []);
+
+  // Get official's location on component mount
+  useEffect(() => {
+    const getOfficialLocation = async () => {
+      setLocationLoading(true);
+      setLocationError(null);
+      
+      try {
+        // Check if location is stored in localStorage first
+        const savedLocation = localStorage.getItem('officialLocation');
+        if (savedLocation) {
+          const location = JSON.parse(savedLocation);
+          setOfficialLocation(location);
+          setLocationLoading(false);
+          return;
+        }
+
+        // Try to get current location
+        const location = await getCurrentLocation();
+        setOfficialLocation(location);
+        
+        // Save to localStorage for future use
+        localStorage.setItem('officialLocation', JSON.stringify(location));
+        
+        toast({
+          title: "Location Detected",
+          description: `Monitoring reports within ${radiusKm}km of your location.`,
+        });
+        
+      } catch (error) {
+        console.error('Error getting location:', error);
+        setLocationError(error instanceof Error ? error.message : 'Failed to get location');
+        
+        toast({
+          variant: "destructive",
+          title: "Location Access Required",
+          description: "Please enable location access to filter reports by proximity.",
+        });
+      } finally {
+        setLocationLoading(false);
+      }
+    };
+
+    getOfficialLocation();
   }, []);
 
   const fetchReports = () => {
@@ -173,6 +230,22 @@ export default function OfficialDashboard() {
 
     let filtered = recentReports;
 
+    // Apply location-based filtering (100km radius) if location is enabled and available
+    if (locationEnabled && officialLocation) {
+      filtered = filtered.filter(report => {
+        if (!report.location) return false;
+        
+        const distance = calculateDistance(
+          officialLocation.lat,
+          officialLocation.lng,
+          report.location.lat,
+          report.location.lng
+        );
+        
+        return distance <= radiusKm;
+      });
+    }
+
     // Apply status filter
     if (statusFilter !== 'all') {
       filtered = filtered.filter(report => report.status === statusFilter);
@@ -189,7 +262,7 @@ export default function OfficialDashboard() {
     }
 
     setFilteredReports(filtered);
-  }, [reports, searchTerm, statusFilter]);
+  }, [reports, searchTerm, statusFilter, locationEnabled, officialLocation, radiusKm]);
 
   const getStatusBadge = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -289,14 +362,82 @@ export default function OfficialDashboard() {
       return isWithinLastDays(reportDate, 2);
     });
 
+    // Apply location filtering to counts if enabled
+    let countsReports = recentReports;
+    if (locationEnabled && officialLocation) {
+      countsReports = recentReports.filter(report => {
+        if (!report.location) return false;
+        
+        const distance = calculateDistance(
+          officialLocation.lat,
+          officialLocation.lng,
+          report.location.lat,
+          report.location.lng
+        );
+        
+        return distance <= radiusKm;
+      });
+    }
+
     const counts = {
-      total: recentReports.length,
-      pending: recentReports.filter(r => r.status === 'new' || r.status === 'pending').length,
-      reviewing: recentReports.filter(r => r.status === 'under_review' || r.status === 'reviewing').length,
-      approved: recentReports.filter(r => r.status === 'approved').length,
-      rejected: recentReports.filter(r => r.status === 'rejected').length,
+      total: countsReports.length,
+      pending: countsReports.filter(r => r.status === 'new' || r.status === 'pending').length,
+      reviewing: countsReports.filter(r => r.status === 'under_review' || r.status === 'reviewing').length,
+      approved: countsReports.filter(r => r.status === 'approved').length,
+      rejected: countsReports.filter(r => r.status === 'rejected').length,
     };
     return counts;
+  };
+
+  const handleLocationPermission = async () => {
+    setLocationLoading(true);
+    setLocationError(null);
+    
+    try {
+      const location = await getCurrentLocation();
+      setOfficialLocation(location);
+      localStorage.setItem('officialLocation', JSON.stringify(location));
+      
+      toast({
+        title: "Location Updated",
+        description: `Now monitoring reports within ${radiusKm}km of your location.`,
+      });
+      
+    } catch (error) {
+      console.error('Error getting location:', error);
+      setLocationError(error instanceof Error ? error.message : 'Failed to get location');
+      
+      toast({
+        variant: "destructive",
+        title: "Location Access Failed",
+        description: "Please check location permissions or enter location manually.",
+      });
+    } finally {
+      setLocationLoading(false);
+    }
+  };
+
+  const handleManualLocation = (lat: number, lng: number) => {
+    const location = { lat, lng };
+    setOfficialLocation(location);
+    localStorage.setItem('officialLocation', JSON.stringify(location));
+    setLocationError(null);
+    
+    toast({
+      title: "Location Set",
+      description: `Now monitoring reports within ${radiusKm}km of the specified location.`,
+    });
+  };
+
+  const toggleLocationFiltering = () => {
+    setLocationEnabled(!locationEnabled);
+    
+    toast({
+      title: locationEnabled ? "Location Filtering Disabled" : "Location Filtering Enabled",
+      description: locationEnabled 
+        ? "Now showing all reports regardless of location." 
+        : "Now showing only reports within 100km radius.",
+    });
   };
 
   const statusCounts = getStatusCounts();
@@ -377,6 +518,101 @@ export default function OfficialDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Location Controls */}
+      <Card className="border-blue-200 bg-blue-50">
+        <CardContent className="p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <LocationIcon className="w-5 h-5 text-blue-600" />
+                <span className="font-medium text-blue-900">100km Radius Monitoring</span>
+              </div>
+              
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleLocationFiltering}
+                className={`flex items-center gap-2 ${
+                  locationEnabled 
+                    ? 'text-green-700 hover:text-green-800 hover:bg-green-100' 
+                    : 'text-gray-500 hover:text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                {locationEnabled ? (
+                  <ToggleRight className="w-5 h-5" />
+                ) : (
+                  <ToggleLeft className="w-5 h-5" />
+                )}
+                {locationEnabled ? 'Enabled' : 'Disabled'}
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {locationLoading && (
+                <div className="flex items-center gap-2 text-sm text-blue-600">
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-blue-600 border-t-transparent"></div>
+                  Getting location...
+                </div>
+              )}
+              
+              {locationError && (
+                <div className="flex items-center gap-2 text-sm text-red-600">
+                  <AlertTriangle className="w-4 h-4" />
+                  <span className="truncate max-w-48">{locationError}</span>
+                </div>
+              )}
+              
+              {officialLocation && (
+                <div className="text-sm text-green-700 bg-green-100 px-2 py-1 rounded border border-green-200">
+                  📍 {officialLocation.lat.toFixed(3)}, {officialLocation.lng.toFixed(3)}
+                </div>
+              )}
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleLocationPermission}
+                disabled={locationLoading}
+                className="text-blue-600 border-blue-300 hover:bg-blue-100"
+              >
+                <Settings className="w-4 h-4 mr-1" />
+                {officialLocation ? 'Update' : 'Set'} Location
+              </Button>
+            </div>
+          </div>
+          
+          {locationEnabled && officialLocation && (
+            <div className="mt-3 pt-3 border-t border-blue-200">
+              <div className="text-sm text-blue-700">
+                <strong>Monitoring Area:</strong> Reports within {radiusKm}km radius of your location
+                {filteredReports.length !== reports.filter(r => {
+                  if (!r.createdAt) return false;
+                  const reportDate = r.createdAt.toDate ? r.createdAt.toDate() : new Date(r.createdAt.seconds * 1000);
+                  return isWithinLastDays(reportDate, 2);
+                }).length && (
+                  <span className="ml-2 text-blue-600 font-medium">
+                    • {filteredReports.length} of {reports.filter(r => {
+                      if (!r.createdAt) return false;
+                      const reportDate = r.createdAt.toDate ? r.createdAt.toDate() : new Date(r.createdAt.seconds * 1000);
+                      return isWithinLastDays(reportDate, 2);
+                    }).length} reports shown
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {locationEnabled && !officialLocation && !locationLoading && (
+            <div className="mt-3 pt-3 border-t border-blue-200">
+              <div className="text-sm text-amber-700 bg-amber-50 p-2 rounded border border-amber-200">
+                <AlertTriangle className="w-4 h-4 inline mr-2" />
+                Location required for radius filtering. Click "Set Location" to enable geographic filtering.
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Main Dashboard */}
       <Card>
@@ -514,6 +750,21 @@ export default function OfficialDashboard() {
                         <MapPin className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                         <span className="truncate">{formatLocation(report.location)}</span>
                       </div>
+                      
+                      {/* Distance indicator */}
+                      {officialLocation && report.location && (
+                        <div className="flex items-center">
+                          <LocationIcon className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                          <span className="text-blue-600 font-medium">
+                            {calculateDistance(
+                              officialLocation.lat,
+                              officialLocation.lng,
+                              report.location.lat,
+                              report.location.lng
+                            ).toFixed(1)}km away
+                          </span>
+                        </div>
+                      )}
                       
                       {report.photoUrl && (
                         <div className="flex items-center">
